@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.capital.external.ExternalLogMapper">
+    <insert id="insert">
+        <include refid="com.capital.common.CommonMapper.actor"/>
+        INSERT INTO EXTERNAL_CALL_LOG (LOG_ID, INSTITUTION, OPERATION, SUBJECT, SUCCESS, RESPONSE_SUMMARY, CREATED_BY)
+        VALUES (#{id}, #{institution}, #{operation}, #{subject}, #{success}, #{summary}, #{actor})
+    </insert>
+    <select id="recent" resultType="com.capital.external.ExternalCallLog">
+        SELECT LOG_ID, INSTITUTION, OPERATION, SUBJECT, SUCCESS, RESPONSE_SUMMARY, CREATED_BY, CREATED_AT
+        FROM EXTERNAL_CALL_LOG ORDER BY LOG_ID DESC FETCH FIRST 200 ROWS ONLY
+    </select>
+</mapper>

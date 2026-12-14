@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.capital.workflow.WorkMapper">
+    <sql id="delivered">EXISTS (SELECT 1 FROM PURCHASE_ORDER O WHERE O.CONTRACT_ID = C.CONTRACT_ID AND O.DELIVERED_DATE IS NOT NULL)</sql>
+    <sql id="unpaid">(S.PAID_PRINCIPAL &lt; S.PRINCIPAL OR S.PAID_INTEREST &lt; S.INTEREST OR S.LATE_UNPAID > 0)</sql>
+    <sql id="billed">(C.UNPAID_COST > 0 OR EXISTS (SELECT 1 FROM REPAYMENT_SCHEDULE S WHERE S.CONTRACT_ID = C.CONTRACT_ID
+        AND S.PERIOD_END &lt;= #{today} AND <include refid="unpaid"/>))</sql>
+
+    <select id="counts" resultType="com.capital.workflow.WorkRecords$StageCount">
+        SELECT 'consult' AS STAGE, COUNT(*) AS TOTAL FROM CONSULTATION WHERE APPLICATION_ID IS NULL
+        UNION ALL SELECT 'screening', COUNT(*) FROM APPLICATION WHERE STATUS IN ('DRAFT', 'SUBMITTED', 'SCREENING', 'APPROVAL_PENDING')
+        UNION ALL SELECT 'contract', COUNT(*) FROM APPLICATION WHERE STATUS IN ('APPROVED', 'CONDITIONAL')
+        UNION ALL SELECT 'order', COUNT(*) FROM CONTRACT C JOIN PRODUCT P ON P.PRODUCT_CODE = C.PRODUCT_CODE
+            WHERE C.STATUS = 'SIGNED' AND P.PRODUCT_TYPE != 'CORPORATE_LOAN' AND NOT <include refid="delivered"/>
+        UNION ALL SELECT 'execution', COUNT(*) FROM CONTRACT C JOIN PRODUCT P ON P.PRODUCT_CODE = C.PRODUCT_CODE
+            WHERE C.STATUS = 'SIGNED' AND (P.PRODUCT_TYPE = 'CORPORATE_LOAN' OR <include refid="delivered"/>)
+        UNION ALL SELECT 'ledger', COUNT(*) FROM CONTRACT WHERE STATUS IN ('ACTIVE', 'OVERDUE')
+        UNION ALL SELECT 'billing', COUNT(*) FROM CONTRACT C WHERE C.STATUS IN ('ACTIVE', 'OVERDUE') AND <include refid="billed"/>
+        UNION ALL SELECT 'overdue', COUNT(*) FROM CONTRACT WHERE STATUS = 'OVERDUE'
+        UNION ALL SELECT 'closeout', COUNT(*) FROM CONTRACT C JOIN PRODUCT P ON P.PRODUCT_CODE = C.PRODUCT_CODE
+            WHERE C.STATUS = 'ACTIVE' AND P.PRODUCT_TYPE != 'CORPORATE_LOAN' AND C.END_DATE &lt;= #{today}
+        UNION ALL SELECT 'asset', COUNT(*) FROM CONTRACT C JOIN PRODUCT P ON P.PRODUCT_CODE = C.PRODUCT_CODE
+            WHERE C.STATUS IN ('ACTIVE', 'OVERDUE') AND P.PRODUCT_TYPE != 'CORPORATE_LOAN'
+        UNION ALL SELECT 'disposal', (SELECT COUNT(*) FROM EARLY_TERMINATION T JOIN LEASE_VEHICLE V ON V.CONTRACT_ID = T.CONTRACT_ID
+                WHERE NOT EXISTS (SELECT 1 FROM ASSET_DISPOSAL D WHERE D.CONTRACT_ID = T.CONTRACT_ID))
+            + (SELECT COUNT(*) FROM LEASE_MATURITY M WHERE M.MATURITY_OPTION = 'RETURN'
+                AND NOT EXISTS (SELECT 1 FROM ASSET_DISPOSAL D WHERE D.CONTRACT_ID = M.CONTRACT_ID)) FROM DUAL
+        UNION ALL SELECT 'accrual', COUNT(*) FROM INCOME_ACCRUAL WHERE REVERSED_DATE IS NULL
+        UNION ALL SELECT 'accounting', COUNT(*) FROM JOURNAL WHERE JOURNAL_DATE = #{today}
+    </select>
+
+    <select id="contracts" resultType="com.capital.contract.Contract">
+        <include refid="com.capital.contract.ContractMapper.select"/>
+        <choose>
+            <when test="work.name() == 'ORDER'">WHERE C.STATUS = 'SIGNED' AND P.PRODUCT_TYPE != 'CORPORATE_LOAN' AND NOT <include refid="delivered"/></when>
+            <when test="work.name() == 'EXECUTION'">WHERE C.STATUS = 'SIGNED' AND (P.PRODUCT_TYPE = 'CORPORATE_LOAN' OR <include refid="delivered"/>)</when>
+            <when test="work.name() == 'BILLING'">WHERE C.STATUS IN ('ACTIVE', 'OVERDUE') AND <include refid="billed"/></when>
+            <when test="work.name() == 'CLOSEOUT'">WHERE C.STATUS IN ('ACTIVE', 'OVERDUE')</when>
+            <when test="work.name() == 'ASSET'">WHERE C.STATUS IN ('ACTIVE', 'OVERDUE') AND P.PRODUCT_TYPE != 'CORPORATE_LOAN'</when>
+        </choose>
+        ORDER BY C.CONTRACT_ID DESC FETCH FIRST 200 ROWS ONLY
+    </select>
+
+    <!-- 매달 반복되는 감가상각과 수익보정은 전표 화면에서 본다 -->
+    <select id="journey" resultType="com.capital.workflow.WorkRecords$JourneyStep">
+        SELECT KIND, BASE_DATE, TITLE, DETAIL, CASH, ACTOR FROM (
+            SELECT 'APPLICATION' AS KIND, H.BASE_DATE, H.TO_STATUS AS TITLE, H.REASON AS DETAIL, CAST(NULL AS NUMBER) AS CASH,
+                   H.CREATED_BY AS ACTOR, H.HISTORY_ID AS ORD
+            FROM STATUS_HISTORY H JOIN CONTRACT C ON H.ENTITY_TYPE = 'APPLICATION' AND H.ENTITY_ID = C.APPLICATION_ID
+            WHERE C.CONTRACT_ID = #{contractId} AND H.TO_STATUS != 'CONTRACTED'
+            UNION ALL
+            SELECT 'CONTRACT', H.BASE_DATE, H.TO_STATUS, H.REASON, NULL, H.CREATED_BY, H.HISTORY_ID
+            FROM STATUS_HISTORY H WHERE H.ENTITY_TYPE = 'CONTRACT' AND H.ENTITY_ID = #{contractId}
+            UNION ALL
+            SELECT J.JOURNAL_TYPE, J.JOURNAL_DATE, J.DESCRIPTION, NULL,
+                   (SELECT SUM(DECODE(L.SIDE, 'DEBIT', L.AMOUNT, -L.AMOUNT)) FROM JOURNAL_LINE L WHERE L.JOURNAL_ID = J.JOURNAL_ID AND L.ACCOUNT_CODE = '1010'), J.CREATED_BY, J.JOURNAL_ID
+            FROM JOURNAL J WHERE J.CONTRACT_ID = #{contractId} AND J.JOURNAL_TYPE NOT IN ('DEPRECIATION', 'ACCRUAL')
+            UNION ALL
+            SELECT 'BILL', B.ISSUED_DATE, B.SEQ || '회차 청구서 발행', B.BILL_NO, NULL, B.CREATED_BY, B.BILL_ID
+            FROM BILL B WHERE B.CONTRACT_ID = #{contractId}
+            UNION ALL
+            SELECT 'NOTE', N.NOTE_DATE, '독촉', N.CONTENT, NULL, N.CREATED_BY, N.NOTE_ID
+            FROM COLLECTION_NOTE N WHERE N.CONTRACT_ID = #{contractId}
+            UNION ALL
+            SELECT 'ORDER', O.ORDER_DATE, '차량 발주', O.ORDER_NO, NULL, O.CREATED_BY,
+                   (SELECT MIN(H.HISTORY_ID) + 0.5 FROM STATUS_HISTORY H WHERE H.ENTITY_TYPE = 'CONTRACT' AND H.ENTITY_ID = O.CONTRACT_ID)
+            FROM PURCHASE_ORDER O WHERE O.CONTRACT_ID = #{contractId}
+            UNION ALL
+            SELECT 'DELIVERY', O.DELIVERED_DATE, '차량 인수 검수', O.INSPECTION_NOTE, NULL, O.UPDATED_BY,
+                   NVL((SELECT MIN(J.JOURNAL_ID) - 0.5 FROM JOURNAL J
+                        WHERE J.CONTRACT_ID = O.CONTRACT_ID AND J.JOURNAL_TYPE = 'DISBURSE'), 1E18)
+            FROM PURCHASE_ORDER O WHERE O.CONTRACT_ID = #{contractId} AND O.DELIVERED_DATE IS NOT NULL
+        ) ORDER BY BASE_DATE, ORD
+    </select>
+
+    <select id="billTargets" resultType="com.capital.workflow.WorkRecords$BillTarget">
+        SELECT S.CONTRACT_ID, S.SEQ, S.DUE_DATE, S.PRINCIPAL, S.INTEREST,
+               CASE WHEN P.PRODUCT_TYPE = 'CORPORATE_LOAN' THEN 0 ELSE 1 END AS LEASE
+        FROM REPAYMENT_SCHEDULE S
+        JOIN CONTRACT C ON C.CONTRACT_ID = S.CONTRACT_ID
+        JOIN PRODUCT P ON P.PRODUCT_CODE = C.PRODUCT_CODE
+        WHERE C.STATUS IN ('ACTIVE', 'OVERDUE') AND S.DUE_DATE &lt;= #{until} AND <include refid="unpaid"/>
+          AND NOT EXISTS (SELECT 1 FROM BILL B WHERE B.CONTRACT_ID = S.CONTRACT_ID AND B.SEQ = S.SEQ)
+        ORDER BY S.CONTRACT_ID, S.SEQ
+    </select>
+    <insert id="insertBill">
+        <include refid="com.capital.common.CommonMapper.actor"/>
+        INSERT INTO BILL (BILL_ID, CONTRACT_ID, SEQ, BILL_NO, TAX_DOCUMENT_NO, ISSUED_DATE, DUE_DATE, PRINCIPAL, INTEREST, CREATED_BY)
+        VALUES (#{id}, #{t.contractId}, #{t.seq}, #{no}, #{taxNo}, #{date}, #{t.dueDate}, #{t.principal}, #{t.interest}, #{actor})
+    </insert>
+    <select id="bills" resultType="com.capital.workflow.WorkRecords$Bill">
+        SELECT B.BILL_ID, B.CONTRACT_ID, C.CONTRACT_NO, U.CUSTOMER_NAME, P.PRODUCT_NAME, B.SEQ, B.BILL_NO, B.TAX_DOCUMENT_NO,
+               B.ISSUED_DATE, B.DUE_DATE, B.PRINCIPAL, B.INTEREST, CASE WHEN <include refid="unpaid"/> THEN 0 ELSE 1 END AS SETTLED
+        FROM BILL B
+        JOIN CONTRACT C ON C.CONTRACT_ID = B.CONTRACT_ID
+        JOIN CUSTOMER U ON U.CUSTOMER_ID = C.CUSTOMER_ID
+        JOIN PRODUCT P ON P.PRODUCT_CODE = C.PRODUCT_CODE
+        JOIN REPAYMENT_SCHEDULE S ON S.CONTRACT_ID = B.CONTRACT_ID AND S.SEQ = B.SEQ
+        <if test="contractId != null">WHERE B.CONTRACT_ID = #{contractId}</if>
+        ORDER BY B.BILL_ID DESC FETCH FIRST 200 ROWS ONLY
+    </select>
+
+    <select id="notes" resultType="com.capital.workflow.WorkRecords$Note">
+        SELECT NOTE_ID, NOTE_DATE, METHOD, CONTENT, PROMISED_DATE, CREATED_BY
+        FROM COLLECTION_NOTE WHERE CONTRACT_ID = #{contractId} ORDER BY NOTE_ID DESC
+    </select>
+    <insert id="insertNote">
+        <include refid="com.capital.common.CommonMapper.actor"/>
+        INSERT INTO COLLECTION_NOTE (NOTE_ID, CONTRACT_ID, NOTE_DATE, METHOD, CONTENT, PROMISED_DATE, CREATED_BY)
+        VALUES (#{id}, #{contractId}, #{date}, #{n.method}, #{n.content}, #{n.promisedDate}, #{actor})
+    </insert>
+    <select id="overdues" resultType="com.capital.workflow.WorkRecords$OpenOverdue">
+        SELECT O.CONTRACT_ID,
+               (SELECT MIN(S.DUE_DATE) FROM REPAYMENT_SCHEDULE S WHERE S.CONTRACT_ID = O.CONTRACT_ID AND <include refid="unpaid"/>) AS START_DATE,
+               (SELECT MAX(N.NOTE_DATE) FROM COLLECTION_NOTE N WHERE N.CONTRACT_ID = O.CONTRACT_ID AND N.NOTE_DATE >= O.START_DATE) AS LAST_NOTE_DATE
+        FROM OVERDUE O WHERE O.END_DATE IS NULL ORDER BY START_DATE, O.CONTRACT_ID
+    </select>
+
+    <select id="accruals" resultType="com.capital.workflow.WorkRecords$Accrual">
+        SELECT A.CONTRACT_ID, C.CONTRACT_NO, U.CUSTOMER_NAME, P.PRODUCT_NAME, A.ACCRUAL_DATE, A.ELAPSED_DAYS, A.AMOUNT, A.REVERSED_DATE
+        FROM INCOME_ACCRUAL A
+        JOIN CONTRACT C ON C.CONTRACT_ID = A.CONTRACT_ID
+        JOIN CUSTOMER U ON U.CUSTOMER_ID = C.CUSTOMER_ID
+        JOIN PRODUCT P ON P.PRODUCT_CODE = C.PRODUCT_CODE
+        ORDER BY A.ACCRUAL_DATE DESC, A.CONTRACT_ID DESC FETCH FIRST 200 ROWS ONLY
+    </select>
+    <select id="activeContracts" resultType="long">SELECT CONTRACT_ID FROM CONTRACT WHERE STATUS = 'ACTIVE' ORDER BY CONTRACT_ID</select>
+    <select id="countAccrual" resultType="int">SELECT COUNT(*) FROM INCOME_ACCRUAL WHERE ACCRUAL_DATE = #{date}</select>
+    <insert id="insertAccrual">
+        <include refid="com.capital.common.CommonMapper.actor"/>
+        INSERT INTO INCOME_ACCRUAL (CONTRACT_ID, ACCRUAL_DATE, ELAPSED_DAYS, AMOUNT, CREATED_BY)
+        VALUES (#{contractId}, #{date}, #{days}, #{amount}, #{actor})
+    </insert>
+    <select id="openAccruals" resultType="com.capital.workflow.WorkRecords$OpenAccrual">
+        SELECT CONTRACT_ID, ACCRUAL_DATE, AMOUNT FROM INCOME_ACCRUAL
+        WHERE REVERSED_DATE IS NULL AND ACCRUAL_DATE &lt; #{before} ORDER BY CONTRACT_ID
+    </select>
+    <update id="reverseAccrual">
+        <include refid="com.capital.common.CommonMapper.actor"/>
+        UPDATE INCOME_ACCRUAL SET REVERSED_DATE = #{date}, <include refid="com.capital.common.CommonMapper.touch"/>
+        WHERE CONTRACT_ID = #{a.contractId} AND ACCRUAL_DATE = #{a.accrualDate}
+    </update>
+</mapper>

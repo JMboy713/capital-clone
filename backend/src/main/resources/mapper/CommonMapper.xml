@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.capital.common.CommonMapper">
+    <!-- 등록/변경자: insert, update 문에서 include 해 사용한다 -->
+    <sql id="actor"><bind name="actor" value="@com.capital.common.Actor@id()"/></sql>
+    <sql id="touch">UPDATED_BY = #{actor}, UPDATED_AT = CURRENT_TIMESTAMP</sql>
+
+    <select id="nextId" resultType="long" flushCache="true" useCache="false">SELECT CAPITAL_SEQ.NEXTVAL FROM DUAL</select>
+    <select id="baseDate" resultType="java.time.LocalDate">SELECT BASE_DATE FROM BUSINESS_DATE WHERE ID = 1</select>
+    <select id="lockBaseDate" resultType="java.time.LocalDate" flushCache="true">SELECT BASE_DATE FROM BUSINESS_DATE WHERE ID = 1 FOR UPDATE</select>
+    <update id="updateBaseDate">
+        <include refid="actor"/>
+        UPDATE BUSINESS_DATE SET BASE_DATE = #{date}, <include refid="touch"/> WHERE ID = 1
+    </update>
+    <select id="countHoliday" resultType="int">SELECT COUNT(*) FROM HOLIDAY WHERE HOLIDAY_DATE = #{date}</select>
+    <select id="parameter" resultType="java.math.BigDecimal">SELECT PARAM_VALUE FROM SYSTEM_PARAMETER WHERE PARAM_KEY = #{key}</select>
+    <select id="codes" resultType="com.capital.common.CommonCode">
+        SELECT GROUP_CODE, CODE, CODE_NAME FROM COMMON_CODE ORDER BY GROUP_CODE, SORT_ORDER
+    </select>
+    <insert id="insertHistory">
+        <include refid="actor"/>
+        INSERT INTO STATUS_HISTORY (HISTORY_ID, ENTITY_TYPE, ENTITY_ID, FROM_STATUS, TO_STATUS, REASON, BASE_DATE, CREATED_BY)
+        VALUES (#{id}, #{type}, #{entityId}, #{from}, #{to}, #{reason}, #{date}, #{actor})
+    </insert>
+    <select id="histories" resultType="com.capital.common.StatusHistory">
+        SELECT FROM_STATUS, TO_STATUS, REASON, BASE_DATE, CREATED_BY, CREATED_AT
+        FROM STATUS_HISTORY WHERE ENTITY_TYPE = #{type} AND ENTITY_ID = #{entityId} ORDER BY HISTORY_ID
+    </select>
+</mapper>

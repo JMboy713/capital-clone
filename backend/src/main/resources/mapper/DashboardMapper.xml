@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.capital.servicing.DashboardMapper">
+    <select id="applications" resultType="com.capital.servicing.Dashboard$StatusCount">
+        SELECT STATUS, COUNT(*) AS TOTAL FROM APPLICATION GROUP BY STATUS
+    </select>
+    <select id="contracts" resultType="com.capital.servicing.Dashboard$StatusCount">
+        SELECT STATUS, COUNT(*) AS TOTAL FROM CONTRACT GROUP BY STATUS
+    </select>
+    <select id="portfolios" resultType="com.capital.servicing.Dashboard$Portfolio">
+        SELECT PRODUCT_TYPE, COUNT(*) AS CONTRACT_COUNT, SUM(BALANCE) AS BALANCE,
+               SUM(CASE WHEN STATUS = 'OVERDUE' THEN BALANCE ELSE 0 END) AS OVERDUE_BALANCE
+        FROM (
+            SELECT P.PRODUCT_TYPE, C.STATUS,
+                   C.PRINCIPAL - (SELECT NVL(SUM(S.PAID_PRINCIPAL), 0) FROM REPAYMENT_SCHEDULE S
+                                  WHERE S.CONTRACT_ID = C.CONTRACT_ID) AS BALANCE
+            FROM CONTRACT C JOIN PRODUCT P ON P.PRODUCT_CODE = C.PRODUCT_CODE
+            WHERE C.STATUS IN ('ACTIVE', 'OVERDUE')
+        )
+        GROUP BY PRODUCT_TYPE ORDER BY PRODUCT_TYPE
+    </select>
+</mapper>

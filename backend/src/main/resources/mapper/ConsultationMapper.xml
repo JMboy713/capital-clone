@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.capital.consulting.ConsultationMapper">
+    <sql id="select">
+        SELECT S.CONSULTATION_ID, S.CONSULTATION_NO, S.CUSTOMER_ID, U.CUSTOMER_NAME, S.CONSULT_DATE, S.PRODUCT_CODE,
+               P.PRODUCT_NAME, S.VEHICLE_NAME, S.DEALER_NAME, S.VEHICLE_PRICE, S.OPTION_PRICE, S.DISCOUNT, S.PREPAYMENT,
+               S.DEPOSIT, S.RESIDUAL_VALUE, S.TERM_MONTHS, S.QUOTE_RATE, S.QUOTE_PAYMENT, S.MEMO, S.APPLICATION_ID, S.CREATED_BY
+        FROM CONSULTATION S
+        JOIN CUSTOMER U ON U.CUSTOMER_ID = S.CUSTOMER_ID
+        JOIN PRODUCT P ON P.PRODUCT_CODE = S.PRODUCT_CODE
+    </sql>
+    <select id="findAll" resultType="com.capital.consulting.Consultation">
+        <include refid="select"/> ORDER BY S.CONSULTATION_ID DESC FETCH FIRST 200 ROWS ONLY
+    </select>
+    <select id="find" resultType="com.capital.consulting.Consultation"><include refid="select"/> WHERE S.CONSULTATION_ID = #{id}</select>
+    <insert id="insert">
+        <include refid="com.capital.common.CommonMapper.actor"/>
+        INSERT INTO CONSULTATION (CONSULTATION_ID, CONSULTATION_NO, CUSTOMER_ID, CONSULT_DATE, PRODUCT_CODE, VEHICLE_NAME, DEALER_NAME,
+                                  VEHICLE_PRICE, OPTION_PRICE, DISCOUNT, PREPAYMENT, DEPOSIT, RESIDUAL_VALUE, TERM_MONTHS,
+                                  QUOTE_RATE, QUOTE_PAYMENT, MEMO, CREATED_BY)
+        VALUES (#{id}, #{no}, #{customerId}, #{date}, #{q.productCode}, #{q.vehicleName}, #{q.dealerName},
+                #{q.vehiclePrice}, #{q.optionPrice}, #{q.discount}, #{q.prepayment}, #{q.deposit}, #{q.residualValue}, #{q.termMonths},
+                #{t.quoteRate}, #{t.quotePayment}, #{memo}, #{actor})
+    </insert>
+    <update id="linkApplication">
+        <include refid="com.capital.common.CommonMapper.actor"/>
+        UPDATE CONSULTATION SET APPLICATION_ID = #{applicationId}, <include refid="com.capital.common.CommonMapper.touch"/>
+        WHERE CONSULTATION_ID = #{id} AND APPLICATION_ID IS NULL
+    </update>
+</mapper>

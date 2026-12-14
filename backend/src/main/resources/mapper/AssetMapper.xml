@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.capital.asset.AssetMapper">
+    <select id="order" resultType="com.capital.asset.AssetRecords$PurchaseOrder">
+        SELECT CONTRACT_ID, ORDER_NO, ORDER_DATE, EXPECTED_DATE, ADVANCE_AMOUNT, DELIVERED_DATE, INSPECTION_NOTE
+        FROM PURCHASE_ORDER WHERE CONTRACT_ID = #{contractId}
+    </select>
+    <insert id="insertOrder">
+        <include refid="com.capital.common.CommonMapper.actor"/>
+        INSERT INTO PURCHASE_ORDER (CONTRACT_ID, ORDER_NO, ORDER_DATE, EXPECTED_DATE, ADVANCE_AMOUNT, ADVANCE_TX_NO, CREATED_BY)
+        VALUES (#{id}, #{no}, #{date}, #{expected}, #{advance}, #{txNo}, #{actor})
+    </insert>
+    <update id="deliver">
+        <include refid="com.capital.common.CommonMapper.actor"/>
+        UPDATE PURCHASE_ORDER SET DELIVERED_DATE = #{date}, INSPECTION_NOTE = #{note}, <include refid="com.capital.common.CommonMapper.touch"/>
+        WHERE CONTRACT_ID = #{id} AND DELIVERED_DATE IS NULL
+    </update>
+    <select id="expenses" resultType="com.capital.asset.AssetRecords$Expense">
+        SELECT E.EXPENSE_ID, E.CONTRACT_ID, C.CONTRACT_NO, V.VEHICLE_NAME, E.EXPENSE_DATE, E.KIND, E.BEARER, E.PAYEE, E.AMOUNT, E.DESCRIPTION
+        FROM ASSET_EXPENSE E
+        JOIN CONTRACT C ON C.CONTRACT_ID = E.CONTRACT_ID
+        JOIN LEASE_VEHICLE V ON V.CONTRACT_ID = E.CONTRACT_ID
+        <if test="contractId != null">WHERE E.CONTRACT_ID = #{contractId}</if>
+        ORDER BY E.EXPENSE_ID DESC FETCH FIRST 200 ROWS ONLY
+    </select>
+    <insert id="insertExpense">
+        <include refid="com.capital.common.CommonMapper.actor"/>
+        INSERT INTO ASSET_EXPENSE (EXPENSE_ID, CONTRACT_ID, REQUEST_KEY, EXPENSE_DATE, KIND, BEARER, PAYEE, AMOUNT, DESCRIPTION, BANK_TX_NO, CREATED_BY)
+        VALUES (#{id}, #{contractId}, #{e.requestKey}, #{date}, #{e.kind}, #{e.bearer}, #{e.payee}, #{e.amount}, #{e.description}, #{txNo}, #{actor})
+    </insert>
+    <select id="depreciations" resultType="com.capital.asset.AssetRecords$Depreciation">
+        SELECT CONTRACT_ID, CONTRACT_NO, VEHICLE_NAME, COST, RESIDUAL_VALUE, ACCUMULATED, COST - ACCUMULATED AS BOOK_VALUE
+        FROM (
+            SELECT C.CONTRACT_ID, C.CONTRACT_NO, V.VEHICLE_NAME, C.ACQUISITION_COST AS COST, C.RESIDUAL_VALUE,
+                   (SELECT NVL(SUM(S.DEPRECIATION), 0) FROM REPAYMENT_SCHEDULE S
+                    WHERE S.CONTRACT_ID = C.CONTRACT_ID AND S.RECOGNIZED = 1) AS ACCUMULATED
+            FROM CONTRACT C
+            JOIN PRODUCT P ON P.PRODUCT_CODE = C.PRODUCT_CODE
+            JOIN LEASE_VEHICLE V ON V.CONTRACT_ID = C.CONTRACT_ID
+            WHERE P.PRODUCT_TYPE = 'OPERATING_LEASE' AND C.STATUS IN ('ACTIVE', 'OVERDUE')
+        )
+        ORDER BY CONTRACT_ID DESC
+    </select>
+    <!-- 반납된 차량의 장부금액은 해지 정산 또는 만기 처리 때 평가한 금액이다 -->
+    <sql id="returned">
+        SELECT * FROM (
+            SELECT C.CONTRACT_ID, C.CONTRACT_NO, V.VEHICLE_NAME, V.PLATE_NO, NVL(T.VEHICLE_VALUE, M.VEHICLE_VALUE) AS BOOK_VALUE,
+                   D.DISPOSAL_DATE, D.BUYER, D.SALE_PRICE
+            FROM CONTRACT C
+            JOIN LEASE_VEHICLE V ON V.CONTRACT_ID = C.CONTRACT_ID
+            LEFT JOIN EARLY_TERMINATION T ON T.CONTRACT_ID = C.CONTRACT_ID
+            LEFT JOIN LEASE_MATURITY M ON M.CONTRACT_ID = C.CONTRACT_ID AND M.MATURITY_OPTION = 'RETURN'
+            LEFT JOIN ASSET_DISPOSAL D ON D.CONTRACT_ID = C.CONTRACT_ID
+            WHERE T.CONTRACT_ID IS NOT NULL OR M.CONTRACT_ID IS NOT NULL
+        )
+    </sql>
+    <select id="returnedVehicles" resultType="com.capital.asset.AssetRecords$ReturnedVehicle">
+        <include refid="returned"/> ORDER BY NVL2(DISPOSAL_DATE, 1, 0), CONTRACT_ID DESC
+    </select>
+    <select id="returnedVehicle" resultType="com.capital.asset.AssetRecords$ReturnedVehicle">
+        <include refid="returned"/> WHERE CONTRACT_ID = #{contractId}
+    </select>
+    <insert id="insertDisposal">
+        <include refid="com.capital.common.CommonMapper.actor"/>
+        INSERT INTO ASSET_DISPOSAL (CONTRACT_ID, DISPOSAL_DATE, BUYER, BOOK_VALUE, SALE_PRICE, CREATED_BY)
+        VALUES (#{id}, #{date}, #{buyer}, #{bookValue}, #{salePrice}, #{actor})
+    </insert>
+</mapper>

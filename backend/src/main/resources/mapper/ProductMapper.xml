@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.capital.product.ProductMapper">
+    <sql id="columns">PRODUCT_CODE, PRODUCT_NAME, PRODUCT_TYPE, MIN_AMOUNT, MAX_AMOUNT, MIN_TERM, MAX_TERM, TERMINATION_FEE_RATE</sql>
+    <select id="findAll" resultType="com.capital.product.Product">SELECT <include refid="columns"/> FROM PRODUCT ORDER BY PRODUCT_CODE</select>
+    <select id="find" resultType="com.capital.product.Product">SELECT <include refid="columns"/> FROM PRODUCT WHERE PRODUCT_CODE = #{code}</select>
+    <select id="rates" resultType="com.capital.product.ProductRate">
+        SELECT PRODUCT_CODE, GRADE_FROM, GRADE_TO, RATE FROM PRODUCT_RATE ORDER BY PRODUCT_CODE, GRADE_FROM
+    </select>
+    <select id="rate" resultType="java.math.BigDecimal">
+        SELECT RATE FROM PRODUCT_RATE WHERE PRODUCT_CODE = #{code} AND #{grade} BETWEEN GRADE_FROM AND GRADE_TO
+    </select>
+    <select id="authorities" resultType="com.capital.product.ApprovalAuthority">
+        SELECT APPROVAL_LEVEL, LEVEL_NAME, MAX_AMOUNT FROM APPROVAL_AUTHORITY ORDER BY APPROVAL_LEVEL
+    </select>
+    <select id="requiredLevel" resultType="int">SELECT MIN(APPROVAL_LEVEL) FROM APPROVAL_AUTHORITY WHERE MAX_AMOUNT >= #{amount}</select>
+</mapper>

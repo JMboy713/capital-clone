@@ -1,0 +1,629 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>캐피탈 업무 이해하기</title>
+<style>
+  @page {
+    size: A4; margin: 15mm 18mm 16mm;
+    @bottom-left { content: "캐피탈 업무 이해하기"; font: 8.5pt "Malgun Gothic", sans-serif; color: #5b6672; }
+    @bottom-right { content: counter(page); font: 9pt "Malgun Gothic", sans-serif; color: #1f4e79; }
+  }
+  :root { --main: #1f4e79; --ink: #1d252d; --sub: #55606b; --line: #c9d1d9; --tint: #f1f5f9; }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; color: var(--ink); background: #fff; font: 10.5pt/1.56 "Malgun Gothic", sans-serif; word-break: keep-all; overflow-wrap: break-word; }
+  @media screen { body { max-width: 174mm; margin: 12mm auto; padding: 0 4mm; } }
+  p { margin: 0 0 2.6mm; orphans: 3; widows: 3; }
+  h1, h2, h3, h4 { color: var(--main); line-height: 1.3; margin: 0; break-after: avoid; }
+  h1 { font-size: 29pt; letter-spacing: -.02em; }
+  h2 { font-size: 19pt; letter-spacing: -.01em; padding-bottom: 2.4mm; margin-bottom: 4mm; border-bottom: 1.4pt solid var(--main); }
+  h3 { font-size: 13pt; margin: 5.5mm 0 1.8mm; }
+  .page { break-before: page; }
+  .lead { font-size: 12pt; line-height: 1.6; }
+  .note { font-size: 9.5pt; line-height: 1.55; color: var(--sub); }
+  b.k { color: var(--main); }
+  ul, ol { margin: 0 0 3mm; padding-left: 5.5mm; }
+  li { margin-bottom: 1mm; }
+  table { width: 100%; border-collapse: collapse; font-size: 9.8pt; line-height: 1.5; break-inside: avoid; margin: 1.5mm 0 3.5mm; }
+  th, td { text-align: left; vertical-align: top; padding: 1.5mm 2mm; border-bottom: .5pt solid var(--line); }
+  thead th { color: var(--main); border-bottom: 1pt solid var(--main); font-weight: 700; }
+  tbody th { font-weight: 700; }
+  .n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  tr.sum td, tr.sum th { border-top: 1pt solid var(--main); border-bottom: 1pt solid var(--main); font-weight: 700; }
+  svg { display: block; width: 100%; height: auto; break-inside: avoid; }
+  svg text { font-family: "Malgun Gothic", sans-serif; }
+
+  .first { min-height: 255mm; display: flex; flex-direction: column; }
+  .first .kick { font-size: 11pt; color: var(--sub); margin: 22mm 0 3mm; }
+  .first .lead { margin: 7mm 0 13mm; max-width: 145mm; }
+  .toc { list-style: none; padding: 0; margin: 0 0 8mm; border-top: 1.4pt solid var(--main); }
+  .toc li { display: grid; grid-template-columns: 58mm 1fr 8mm; padding: 2.2mm 0; border-bottom: .5pt solid var(--line); margin: 0; }
+  .toc b { color: var(--main); }
+  .first .note { margin-top: auto; border-top: .5pt solid var(--line); padding-top: 3.5mm; }
+
+  .stage { break-inside: avoid; padding: 0 0 4.2mm; margin: 0 0 4.2mm; border-bottom: .5pt solid var(--line); }
+  .stage.last { border-bottom: 0; padding-bottom: 0; margin-bottom: 0; }
+  .stage.split { break-inside: auto; }
+  .stage.split dl { break-inside: avoid; }
+  .stage header { display: flex; align-items: baseline; gap: 3mm; margin-bottom: 1.2mm; }
+  .stage header .no { font-size: 13.5pt; font-weight: 700; color: var(--main); min-width: 6mm; }
+  .stage header h3 { margin: 0; font-size: 13.5pt; }
+  .stage header .who { margin-left: auto; font-size: 9.5pt; color: var(--sub); }
+  .stage .one { font-weight: 700; margin-bottom: 1.6mm; }
+  .stage dl { display: grid; grid-template-columns: 19mm 1fr; margin: 0 0 2mm; row-gap: 1mm; }
+  .stage dt { color: var(--main); font-weight: 700; }
+  .stage dd { margin: 0; }
+  .case { background: var(--tint); padding: 2.8mm 4mm 2.6mm; break-inside: avoid; }
+  .case > :last-child { margin-bottom: 0; }
+  .case .t { font-weight: 700; color: var(--main); margin-bottom: .8mm; }
+  .case table { margin: 1mm 0 0; font-size: 9.6pt; }
+  .case th, .case td { padding: .95mm 2mm; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 7mm; }
+  .calc { font-variant-numeric: tabular-nums; }
+  .jr td { font-size: 9.2pt; line-height: 1.45; padding: 1.25mm 1.6mm; }
+  .jr .a { display: flex; justify-content: space-between; gap: 2mm; }
+  .jr .a span:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .jr .grp td { background: var(--tint); color: var(--main); font-weight: 700; }
+  .dict { columns: 2; column-gap: 8mm; margin: 0; font-size: 9.7pt; line-height: 1.5; }
+  .dict div { break-inside: avoid; padding: 1.15mm 0; border-bottom: .5pt solid var(--line); }
+  .dict dt { font-weight: 700; color: var(--main); display: inline; margin-right: 1.5mm; }
+  .dict dd { display: inline; margin: 0; }
+  code { font-family: Consolas, "Malgun Gothic", monospace; font-size: .96em; color: var(--main); }
+</style>
+</head>
+<body>
+
+<section class="first">
+  <p class="kick">처음 배우는 사람을 위한 안내서</p>
+  <h1>캐피탈 업무 이해하기</h1>
+  <p class="lead">리스로 차를 한 대 빌려주는 일이 어떤 순서로, 왜 그렇게 진행되는지 한 고객의 3년을 따라가며 설명합니다. 금융 용어를 몰라도 읽을 수 있도록 새 말은 처음 나올 때 바로 풀이했습니다.</p>
+  <ol class="toc">
+    <li><b>캐피탈사가 하는 일</b><span>무엇을 하고 어떻게 돈을 버는지</span><span class="n">2</span></li>
+    <li><b>전체 흐름 한 장</b><span>13개 업무의 순서와 담당</span><span class="n">3</span></li>
+    <li><b>사례로 따라가기</b><span>이리스 씨의 36개월 운용리스, 단계별 실제 숫자</span><span class="n">4</span></li>
+    <li><b>금융리스와 운용리스</b><span>같은 돈을 받아도 장부가 달라지는 이유</span><span class="n">10</span></li>
+    <li><b>기업대출은 어디가 다른가</b><span>가상정밀(주)의 1억원 대출</span><span class="n">11</span></li>
+    <li><b>돈의 흐름과 전표</b><span>돈이 움직인 순간과 장부를 나란히 보기</span><span class="n">12</span></li>
+    <li><b>직접 해 보기</b><span>학습용 시스템에서 같은 거래 처리하기</span><span class="n">13</span></li>
+    <li><b>용어 사전</b><span>헷갈릴 때 찾아보기</span><span class="n">14</span></li>
+  </ol>
+  <p class="note">이 안내서는 학습용 시스템 capital-clone에 맞춰 썼습니다. 등장하는 사람과 회사는 모두 가상입니다. 금리, 수수료율, 전결금액, 심사기준은 학습을 위해 정한 가정이며 실제 회사의 기준이 아닙니다. 세금과 연체이자처럼 법령이 정하는 내용은 바뀔 수 있으므로 실제 업무에는 현행 법령 확인이 필요합니다.</p>
+</section>
+
+<section class="page">
+  <h2>캐피탈사가 하는 일</h2>
+  <p class="lead">캐피탈사는 목돈이 필요한 사람에게 돈이나 물건을 먼저 내주고, 여러 달에 걸쳐 나누어 받는 회사입니다.</p>
+  <p>이렇게 돈을 빌려주거나 신용을 제공하는 일을 <b class="k">여신</b>이라고 합니다. 이 안내서는 두 가지를 다룹니다.</p>
+  <div class="two">
+    <div><h3>리스</h3><p>고객이 고른 차를 회사가 사서 빌려줍니다. 고객은 매달 <b class="k">리스료</b>(이용료)를 내고, 끝나면 차를 돌려주거나 삽니다.</p></div>
+    <div><h3>기업대출</h3><p>회사의 운영비나 설비 구입비를 돈으로 빌려줍니다. 빌린 회사는 원금에 <b class="k">이자</b>(돈을 쓴 대가)를 붙여 갚습니다.</p></div>
+  </div>
+  <h3>돈은 이렇게 돌고, 차이가 남습니다</h3>
+  <p>캐피탈사는 은행처럼 예금을 받지 않습니다. 투자자에게 채권(돈을 빌렸다는 증서)을 팔거나 다른 금융회사에서 빌려 돈을 마련합니다. 그래서 고객에게 받는 이자와 회사가 내는 이자의 차이가 수입의 바탕이 됩니다.</p>
+  <svg viewBox="-1 0 702 285" role="img" aria-label="투자자에게서 돈을 빌려 고객에게 내주고, 이자 차이가 남는 구조">
+    <defs><marker id="m1" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="#1f4e79"/></marker></defs>
+    <g font-size="15" font-weight="700" text-anchor="middle">
+      <rect x="0" y="22" width="160" height="78" fill="#fff" stroke="#1f4e79"/><text x="80" y="57" fill="#1f4e79">돈을 대는 곳</text>
+      <rect x="270" y="22" width="160" height="78" fill="#1f4e79"/><text x="350" y="66" fill="#fff">캐피탈사</text>
+      <rect x="540" y="22" width="160" height="78" fill="#fff" stroke="#1f4e79"/><text x="620" y="66" fill="#1f4e79">고객</text>
+    </g>
+    <text x="80" y="79" font-size="12.5" text-anchor="middle" fill="#55606b">투자자, 다른 금융회사</text>
+    <g stroke="#1f4e79" stroke-width="1.4" marker-end="url(#m1)"><path d="M162 46H266"/><path d="M268 80H164"/><path d="M432 46H536"/><path d="M538 80H434"/></g>
+    <g font-size="12.5" text-anchor="middle" fill="#1d252d"><text x="215" y="37">1억원</text><text x="215" y="98">이자 400만원</text><text x="485" y="37">1억원</text><text x="485" y="98">이자 590만원</text></g>
+    <text x="0" y="142" font-size="13" font-weight="700" fill="#1f4e79">1년 동안 받은 이자 590만원의 쓰임</text>
+    <rect x="0" y="154" width="475" height="40" fill="#dbe5ee"/><rect x="477" y="154" width="223" height="40" fill="#1f4e79"/>
+    <text x="12" y="179" font-size="13">돈을 마련하느라 낸 이자 400만원 (4.0%)</text><text x="489" y="179" font-size="13" fill="#fff">남는 차이 190만원 (1.9%)</text>
+    <path d="M477 202v10h223v-10" fill="none" stroke="#1f4e79"/>
+    <text x="700" y="232" font-size="13" text-anchor="end">여기서 떼인 돈, 인건비, 시스템 비용, 세금을 빼야 회사의 이익입니다.</text>
+    <text x="0" y="266" font-size="12" fill="#55606b">이해를 돕는 가정: 1억원을 1년 동안 그대로 빌려주고, 받는 금리 5.9%, 마련하는 금리 4.0%</text>
+  </svg>
+  <h3>그래서 심사와 사후관리가 중요합니다</h3>
+  <p>위 그림에서 1억원을 빌려주고 1년에 남는 돈은 190만원입니다. 한 고객에게 빌려준 1억원을 전혀 돌려받지 못하면, 같은 크기의 정상 거래 약 53건(1억원 ÷ 190만원)에서 1년 동안 남긴 돈이 사라집니다. 앞에서는 <b>심사</b>로 위험한 거래를 거르고, 뒤에서는 <b>청구와 연체관리</b>로 약속한 돈을 제때 받는 데 많은 사람과 절차를 쓰는 이유입니다.</p>
+  <p>이자 외에 중도해지 수수료, 돌려받은 차를 장부에 적힌 값보다 비싸게 팔아 남긴 이익도 수입이 됩니다. 반대로 차값이 예상보다 떨어지면 손실이 납니다.</p>
+</section>
+
+<section class="page">
+  <h2>전체 흐름 한 장</h2>
+  <p>번호는 뒤에서 설명하는 단계 번호와 같습니다. 1~7은 거래를 만들어 돈을 받는 과정이고, 8~12는 그 뒤 필요할 때마다 하는 관리입니다. 13은 이 모든 일을 장부에 남깁니다.</p>
+  <svg viewBox="-3 0 706 812" role="img" aria-label="상담부터 회계정보까지 13개 업무의 흐름도">
+    <defs>
+      <marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z" fill="#55606b"/></marker>
+    </defs>
+    <g fill="none" stroke="#55606b" stroke-width="1.2">
+      <path d="M72 46V72H350V46" marker-start="url(#a)" marker-end="url(#a)"/>
+      <path d="M211 48V112" marker-start="url(#a)" marker-end="url(#a)"/>
+      <path d="M126 146H145" marker-end="url(#a)"/><path d="M274 146H293" marker-end="url(#a)"/>
+      <path d="M422 146H573" marker-end="url(#a)"/>
+      <path d="M62 176V212" marker-end="url(#a)"/>
+      <path d="M358 176V226" marker-end="url(#a)"/>
+      <path d="M422 244L573 166" marker-end="url(#a)"/>
+      <path d="M638 176V226" marker-end="url(#a)"/>
+      <path d="M638 288V324" marker-end="url(#a)"/>
+      <path d="M574 356H547" marker-end="url(#a)"/>
+      <path d="M638 386V422" marker-end="url(#a)"/>
+      <path d="M340 288V446" marker-end="url(#a)"/>
+      <path d="M340 508V540M52 540H376"/><path d="M52 540V558" marker-end="url(#a)"/><path d="M160 540V558" marker-end="url(#a)"/><path d="M268 540V558" marker-end="url(#a)"/><path d="M376 540V558" marker-end="url(#a)"/>
+      <path d="M52 608V634" marker-start="url(#a)" marker-end="url(#a)"/><path d="M160 608V634" marker-start="url(#a)" marker-end="url(#a)"/><path d="M268 608V634" marker-start="url(#a)" marker-end="url(#a)"/><path d="M376 608V634" marker-start="url(#a)" marker-end="url(#a)"/>
+      <path d="M573 674V722" marker-end="url(#a)"/>
+    </g>
+    <!-- 외부기관 -->
+    <g fill="#fff" stroke="#55606b" stroke-dasharray="4 3"><rect x="8" y="6" width="128" height="38"/><rect x="147" y="6" width="128" height="38"/><rect x="286" y="6" width="128" height="38"/>
+      <rect x="4" y="636" width="96" height="38"/><rect x="112" y="636" width="96" height="38"/><rect x="220" y="636" width="96" height="38"/><rect x="328" y="636" width="96" height="38"/></g>
+    <g font-size="13" text-anchor="middle" fill="#1d252d"><text x="72" y="30">신용정보원</text><text x="211" y="30">신용평가사</text><text x="350" y="30">국세청, 등기소 등</text>
+      <text x="52" y="651" font-size="12.5">판매사,</text><text x="52" y="667" font-size="12.5">에이전시</text><text x="160" y="660">정비회사</text><text x="268" y="660">보험회사</text><text x="376" y="660">관공서</text></g>
+    <text x="428" y="30" font-size="12" fill="#55606b">신용정보원은 흐름도 원본의</text><text x="428" y="46" font-size="12" fill="#55606b">은행연합회 역할입니다</text>
+    <!-- 주 업무 -->
+    <g fill="#1f4e79"><rect x="-2" y="116" width="126" height="58"/><rect x="148" y="116" width="126" height="58"/><rect x="296" y="116" width="126" height="58"/><rect x="576" y="116" width="124" height="58"/><rect x="576" y="230" width="124" height="58"/><rect x="576" y="328" width="124" height="58"/></g>
+    <g fill="#4d769b"><rect x="296" y="230" width="126" height="58"/><rect x="278" y="450" width="126" height="58"/></g>
+    <g font-size="14" font-weight="700" text-anchor="middle" fill="#fff">
+      <text x="61" y="141">1 상담/견적</text><text x="211" y="141">2 가계약/심사</text><text x="359" y="141">3 계약확정</text><text x="638" y="141">5 실행</text>
+      <text x="359" y="255">4 발주/선급자산</text><text x="638" y="255">6 원장/스케줄</text><text x="638" y="353">7 청구/입금</text><text x="341" y="475">10 물건관리</text>
+    </g>
+    <g font-size="12.5" text-anchor="middle" fill="#fff">
+      <text x="61" y="161">영업</text><text x="211" y="161">심사 → 승인권자</text><text x="359" y="161">영업, 고객</text><text x="638" y="161">여신운영</text>
+      <text x="359" y="275">여신운영</text><text x="638" y="275">자동 생성</text><text x="638" y="373">여신운영</text><text x="341" y="495">여신운영</text>
+    </g>
+    <g font-size="12.5" fill="#1d252d"><text x="497" y="139" text-anchor="middle">대출은 바로 실행</text><text x="349" y="206" text-anchor="end">리스만</text><text x="500" y="242" text-anchor="start">검수가</text><text x="500" y="258">끝나면</text></g>
+    <!-- 문서 -->
+    <g fill="#eef2f6"><rect x="0" y="216" width="124" height="46" rx="23"/><rect x="430" y="333" width="114" height="46" rx="23"/></g>
+    <g font-size="13" text-anchor="middle"><text x="62" y="244">조건표, 견적서</text><text x="487" y="361">청구서, 계산서</text></g>
+    <text x="330" y="372" font-size="12.5" text-anchor="end" fill="#1d252d">차를 받은 뒤</text><text x="330" y="389" font-size="12.5" text-anchor="end" fill="#1d252d">계속 관리</text>
+    <!-- 사후관리 -->
+    <rect x="446" y="426" width="254" height="248" fill="#fff" stroke="#1f4e79" stroke-width="1.4"/>
+    <text x="462" y="452" font-size="14" font-weight="700" fill="#1f4e79">사후관리</text><text x="684" y="452" font-size="12.5" text-anchor="end" fill="#55606b">여신운영</text>
+    <g stroke="#c9d1d9"><path d="M462 464H684M462 514H684M462 564H684M462 614H684"/></g>
+    <g font-size="13.5" font-weight="700"><text x="462" y="485">8 연체관리</text><text x="462" y="535">9 중도상환/만기/해지</text><text x="462" y="585">11 매각/감가상각</text><text x="462" y="635">12 수익보정</text></g>
+    <g font-size="12" fill="#55606b"><text x="462" y="503">못 받은 돈을 챙김</text><text x="462" y="553">계약을 끝내며 정산</text><text x="462" y="603">차값 감소와 판매를 기록</text><text x="462" y="653">아직 청구 전인 수익을 결산에 반영</text></g>
+    <!-- 물건관리 세부 -->
+    <g fill="#eef2f6"><rect x="4" y="562" width="96" height="44"/><rect x="112" y="562" width="96" height="44"/><rect x="220" y="562" width="96" height="44"/><rect x="328" y="562" width="96" height="44"/></g>
+    <g font-size="13" text-anchor="middle"><text x="52" y="589">수수료</text><text x="160" y="589">정비</text><text x="268" y="589">보험</text><text x="376" y="589">차세·범칙금</text></g>
+    <text x="0" y="486" font-size="12.5" fill="#1d252d">리스한 차에 딸린 일입니다.</text><text x="0" y="504" font-size="12.5" fill="#1d252d">대출에는 없습니다.</text>
+    <!-- 회계 -->
+    <rect x="0" y="726" width="700" height="50" fill="#1f4e79"/><text x="350" y="757" font-size="14" font-weight="700" text-anchor="middle" fill="#fff">13 회계정보: 돈과 자산이 움직인 모든 업무가 자동으로 전표가 됩니다</text>
+    <g font-size="12" fill="#55606b"><rect x="0" y="793" width="16" height="11" fill="#1f4e79"/><text x="22" y="803">대출과 리스 공통</text><rect x="140" y="793" width="16" height="11" fill="#4d769b"/><text x="162" y="803">리스만</text><rect x="226" y="793" width="16" height="11" fill="#eef2f6"/><text x="248" y="803">문서와 세부 업무</text><rect x="368" y="793" width="16" height="11" fill="#fff" stroke="#55606b" stroke-dasharray="3 2"/><text x="390" y="803">회사 밖의 기관(시스템에서는 가상 응답)</text></g>
+  </svg>
+</section>
+
+<section class="page">
+  <h2>사례로 따라가기</h2>
+  <p class="lead">가상 인물 이리스 씨가 5,000만원짜리 차를 36개월 동안 리스로 이용합니다.</p>
+  <p>이리스 씨가 고른 방식은 <b class="k">운용리스</b>입니다. 차의 주인은 끝까지 캐피탈사이고, 이리스 씨는 정해진 기간 동안 빌려 씁니다.</p>
+  <table>
+    <thead><tr><th style="width:32mm">처음 정한 조건</th><th class="n" style="width:30mm">금액</th><th>무슨 뜻인가</th></tr></thead>
+    <tbody>
+      <tr><th>차량가격</th><td class="n">50,000,000원</td><td>부가가치세가 포함된 판매가격</td></tr>
+      <tr><th>취득세</th><td class="n">3,181,818원</td><td>차를 살 때 내는 세금. 부가세를 뺀 45,454,545원의 7%로 단순하게 가정</td></tr>
+      <tr><th>취득원가</th><td class="n">53,181,818원</td><td>회사가 차를 마련하는 데 드는 총액(차량가격 + 취득세)</td></tr>
+      <tr><th>선납금</th><td class="n">5,000,000원</td><td>리스료 일부를 미리 내는 돈. 돌려받지 않음</td></tr>
+      <tr><th>보증금</th><td class="n">5,000,000원</td><td>맡겨 두는 돈. 문제가 없으면 끝날 때 돌려받음</td></tr>
+      <tr class="sum"><th>이용금액</th><td class="n">48,181,818원</td><td>회사가 실제로 대 주는 셈인 금액(취득원가 - 선납금)</td></tr>
+      <tr><th>잔존가치</th><td class="n">25,000,000원</td><td>36개월 뒤 차에 남아 있을 것으로 정한 값</td></tr>
+    </tbody>
+  </table>
+  <h3>월리스료는 어떻게 정해질까</h3>
+  <p>이리스 씨는 이용금액 전부를 36개월에 나누어 갚지 않습니다. 잔존가치 2,500만원은 차로 남기 때문에, 그 차이인 <b>23,181,818원</b>과 이자를 냅니다. 이 돈을 매달 같은 금액이 되도록 나눈 것이 월리스료입니다.</p>
+  <svg viewBox="0 0 700 92" role="img" aria-label="이용금액 48,181,818원은 리스료로 갚는 23,181,818원과 차로 남는 25,000,000원으로 나뉜다">
+    <rect x="0" y="22" width="336" height="36" fill="#1f4e79"/><rect x="338" y="22" width="362" height="36" fill="#dbe5ee"/>
+    <text x="0" y="14" font-size="12.5" font-weight="700" fill="#1f4e79">이용금액 48,181,818원</text>
+    <text x="12" y="45" font-size="13" fill="#fff">매달 갚아 가는 부분 23,181,818원</text><text x="350" y="45" font-size="13">차로 남는 부분 25,000,000원</text>
+    <text x="0" y="78" font-size="12.5" fill="#1d252d">36번에 나누어 냄</text><text x="338" y="78" font-size="12.5" fill="#1d252d">만기에 차를 돌려주거나, 이 값을 내고 삼</text>
+  </svg>
+  <p class="note">이자는 아직 갚지 않은 금액 전체에 붙습니다. 잔존가치 2,500만원에도 이자가 붙기 때문에 월리스료에는 그 이자까지 들어 있습니다.</p>
+  <h3>3년 동안 일어난 일</h3>
+  <table>
+    <tbody>
+      <tr><th style="width:42mm">2026-12-01 ~ 12-07</th><td>상담하고, 심사를 받고, 약정했습니다</td><td class="n">1 → 2 → 3단계</td></tr>
+      <tr><th>2026-12-08 ~ 12-14</th><td>차를 주문해 검수한 뒤 인도받았습니다</td><td class="n">4 → 5 → 6단계</td></tr>
+      <tr><th>2027-01-14</th><td>첫 리스료 827,102원을 냈습니다</td><td class="n">7단계</td></tr>
+      <tr><th>2027-02-15 ~ 02-25</th><td>잔액이 부족해 10일 늦게 냈습니다</td><td class="n">8, 10단계</td></tr>
+      <tr><th>2029-12-14</th><td>36회차를 내고 차를 반납했습니다</td><td class="n">9단계</td></tr>
+      <tr><th>그 뒤</th><td>회사가 돌려받은 차를 팔았습니다</td><td class="n">11단계</td></tr>
+    </tbody>
+  </table>
+  <p class="note">월리스료, 이자, 감가상각비는 시스템의 계산식과 절사 규칙(원 미만 버림)으로 구한 값입니다. 상담·약정 날짜, 범칙금 4만원, 매각금액 2,700만원은 설명을 위해 정했습니다.</p>
+</section>
+
+<section class="page">
+  <article class="stage">
+    <header><span class="no">1</span><h3>상담/견적</h3><span class="who">담당: 영업</span></header>
+    <p class="one">조건을 바꿔 가며 한 달에 얼마를 내게 되는지 미리 계산해 보여 줍니다.</p>
+    <dl>
+      <dt>무엇을</dt><dd>기간, 선납금, 보증금, 잔존가치를 넣어 계산합니다. 여러 조건을 한 표에 모은 <b class="k">조건표</b>로 비교하고, 고른 조건을 <b class="k">견적서</b>로 만듭니다.</dd>
+      <dt>왜</dt><dd>조건을 조금만 바꿔도 월 납입액이 크게 달라집니다. 감당하기 어려운 조건으로 시작하면 심사에서 떨어지거나 나중에 연체하기 쉽습니다.</dd>
+      <dt>남는 것</dt><dd>조건표, 견적서, 상담 기록</dd>
+    </dl>
+    <div class="case">
+      <p class="t">이리스 씨의 조건표 (견적금리 7.6%, 월리스료)</p>
+      <table>
+        <thead><tr><th>잔존가치(차량가격 대비)</th><th class="n">24개월</th><th class="n">36개월</th><th class="n">48개월</th></tr></thead>
+        <tbody>
+          <tr><td>2,000만원 (40%)</td><td class="n">1,396,118원</td><td class="n">1,004,591원</td><td class="n">809,388원</td></tr>
+          <tr><td>2,500만원 (50%)</td><td class="n">1,202,560원</td><td class="n"><b class="k">880,497원</b></td><td class="n">719,926원</td></tr>
+          <tr><td>3,000만원 (60%)</td><td class="n">1,009,001원</td><td class="n">756,403원</td><td class="n">630,465원</td></tr>
+        </tbody>
+      </table>
+      <p style="margin-top:2mm">기간이 길수록, 잔존가치가 높을수록 매달 내는 돈은 줄어듭니다. 대신 이자를 내는 기간이 길어지거나, 만기에 차를 살 때 낼 돈이 커집니다. 이리스 씨는 36개월, 잔존가치 2,500만원을 골랐습니다.</p>
+    </div>
+  </article>
+
+  <article class="stage last">
+    <header><span class="no">2</span><h3>가계약/심사</h3><span class="who">담당: 영업(접수), 심사, 승인권자</span></header>
+    <p class="one">끝까지 낼 수 있는 사람인지 확인하고 거래할지 결정합니다.</p>
+    <dl>
+      <dt>무엇을</dt><dd>고객의 동의를 받아 신용정보원, 신용평가사, 국세청 등을 조회합니다(모두 가상 응답). 심사 담당이 의견을 쓰면, 금액에 맞는 사람이 최종 결정합니다. 이 결정 권한을 <b class="k">전결</b>이라고 합니다.</dd>
+      <dt>왜</dt><dd>신청받은 사람이 심사와 승인까지 하면 실적을 위해 위험을 눈감을 수 있습니다. 그래서 신청자, 심사자, 승인자는 서로 달라야 합니다.</dd>
+      <dt>남는 것</dt><dd>조회 결과, 심사의견, 승인 결과, 확정금리</dd>
+    </dl>
+    <div class="case">
+      <p class="t">이리스 씨의 심사 결과</p>
+      <table>
+        <thead><tr><th>확인한 것</th><th>결과</th><th>학습용 기준</th></tr></thead>
+        <tbody>
+          <tr><td>신용등급</td><td>2등급(899점)</td><td>8등급 이상이면 부결 권고. 숫자가 클수록 신용이 낮음</td></tr>
+          <tr><td>다른 금융회사 연체</td><td>0건</td><td>1건이라도 있으면 부결 권고</td></tr>
+          <tr><td>상환부담</td><td>18.07%</td><td>1년 소득 중 1년 동안 갚을 돈의 비율. 40%를 넘으면 조건부 권고</td></tr>
+          <tr><td>잔존가치</td><td>2,500만원</td><td>36개월 뒤 예상 시세 2,963만원보다 낮으므로 적정</td></tr>
+        </tbody>
+      </table>
+      <p style="margin-top:2mm">금리는 5.9%로 확정됐습니다. 견적에 쓴 7.6%는 중간 등급을 가정한 값이었습니다. 이용금액이 1억원 이하라 심사팀장이 승인했습니다. 5억원까지는 심사본부장, 그보다 크면 여신위원회가 결정합니다.</p>
+    </div>
+  </article>
+</section>
+
+<section>
+  <article class="stage">
+    <header><span class="no">3</span><h3>계약확정</h3><span class="who">담당: 영업, 고객</span></header>
+    <p class="one">승인된 조건을 서로 지킬 약속으로 확정합니다.</p>
+    <dl>
+      <dt>무엇을</dt><dd>금액, 금리, 기간, 납입 계좌를 확인하고 <b class="k">약정</b>(조건에 동의하는 계약)을 맺습니다. 고객이 고객 화면에서 직접 할 수도 있습니다.</dd>
+      <dt>왜</dt><dd>승인은 회사 안의 결정일 뿐입니다. 계약이 있어야 고객은 낼 의무가, 회사는 조건을 지킬 의무가 생깁니다.</dd>
+      <dt>남는 것</dt><dd>실행대기 상태의 계약, 예상 납입표</dd>
+    </dl>
+    <div class="case"><p class="t">이리스 씨는</p><p>2026-12-07에 36개월, 연 5.9%로 약정했습니다. 월리스료는 <b>827,102원</b>으로, 견적보다 53,395원 낮아졌습니다. 아직 차를 받지 않았으므로 이자는 붙지 않습니다.</p></div>
+  </article>
+
+  <article class="stage">
+    <header><span class="no">4</span><h3>발주/선급자산</h3><span class="who">담당: 여신운영 | 리스만</span></header>
+    <p class="one">판매사에 차를 주문하고, 주문한 차가 맞는지 확인합니다.</p>
+    <dl>
+      <dt>무엇을</dt><dd>차를 <b class="k">발주</b>(정식 주문)하고 필요하면 계약금을 먼저 냅니다. 차가 오면 사양과 상태를 <b class="k">검수</b>합니다.</dd>
+      <dt>왜</dt><dd>잘못된 차에 잔금까지 보내면 되돌리기 어렵습니다. 그래서 검수가 끝나야 다음 단계로 갈 수 있습니다.</dd>
+      <dt>남는 것</dt><dd>발주서, 검수 기록, <b class="k">선급자산</b>(차를 받기 전에 먼저 낸 돈. 비용이 아니라 회사의 자산)</dd>
+    </dl>
+    <div class="case"><p class="t">이리스 씨의 차는</p><p>12-08에 가상모터스로 발주하면서 회사가 계약금 5,000,000원을 냈습니다. 12-11에 검수를 마쳤고, 남은 잔금은 48,181,818원입니다. 이용금액과 같은 숫자가 된 것은 회사가 낸 선급금과 고객이 낼 선납금이 똑같이 500만원이기 때문이며, 둘은 서로 다른 돈입니다.</p></div>
+  </article>
+
+  <article class="stage last">
+    <header><span class="no">5</span><h3>실행</h3><span class="who">담당: 여신운영</span></header>
+    <p class="one">돈을 실제로 내보내고 고객이 차를 받습니다.</p>
+    <dl>
+      <dt>무엇을</dt><dd>계좌와 자동차보험을 확인하고, 판매사에 잔금을 보냅니다. 차량을 등록하면 리스가 시작됩니다(<b class="k">리스개시</b>).</dd>
+      <dt>왜</dt><dd>이날부터 이자와 납입일을 계산합니다. 나간 돈은 되돌리기 어려워 시스템은 계약마다 한 번만 실행되게 합니다.</dd>
+      <dt>남는 것</dt><dd>지급 내역, 차량번호, 실행 전표</dd>
+    </dl>
+    <div class="case"><p class="t">2026-12-14, 이리스 씨가 차를 받은 날</p><p>회사는 가상모터스에 잔금 48,181,818원을 보내고, 이리스 씨에게서 선납금과 보증금 1,000만원을 받았습니다. 취득원가 53,181,818원짜리 차가 회사의 자산이 됐습니다. 취득세까지 판매사에 함께 보내는 것은 시스템의 단순화입니다.</p></div>
+  </article>
+</section>
+
+<section>
+  <article class="stage">
+    <header><span class="no">6</span><h3>실행원장/상환스케줄</h3><span class="who">담당: 자동 생성, 여신운영이 확인</span></header>
+    <p class="one">얼마가 나갔고 언제 얼마를 받을지 한곳에 적어 둡니다.</p>
+    <dl>
+      <dt>무엇을</dt><dd><b class="k">원장</b>은 계약 하나의 기본 장부이고, <b class="k">상환스케줄</b>은 회차별로 낼 날짜와 금액을 적은 표입니다.</dd>
+      <dt>왜</dt><dd>청구, 연체, 해지 계산이 모두 여기서 출발합니다. 장부가 틀리면 고객에게 잘못 청구하게 됩니다.</dd>
+      <dt>남는 것</dt><dd>계약별 원장, 36회차의 납입표</dd>
+    </dl>
+    <div class="case">
+      <p class="t">이리스 씨의 납입표 (일부, 원)</p>
+      <table>
+        <thead><tr><th>회차</th><th>납입일</th><th class="n">월리스료</th><th class="n">이자</th><th class="n">원금</th><th class="n">남은 금액</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>2027-01-14</td><td class="n">827,102</td><td class="n">236,893</td><td class="n">590,209</td><td class="n">47,591,609</td></tr>
+          <tr><td>2</td><td>2027-02-15</td><td class="n">827,102</td><td class="n">233,992</td><td class="n">593,110</td><td class="n">46,998,499</td></tr>
+          <tr><td>12</td><td>2027-12-14</td><td class="n">827,102</td><td class="n">204,177</td><td class="n">622,925</td><td class="n">40,904,618</td></tr>
+          <tr><td>36</td><td>2029-12-14</td><td class="n">827,106</td><td class="n">126,361</td><td class="n">700,745</td><td class="n">25,000,000</td></tr>
+          <tr class="sum"><td colspan="2">36회 합계</td><td class="n">29,775,676</td><td class="n">6,593,858</td><td class="n">23,181,818</td><td></td></tr>
+        </tbody>
+      </table>
+      <p style="margin-top:2mm">1회차 이자는 48,181,818 × 5.9% ÷ 12 = 236,893원입니다. 이자는 남은 금액에 붙으므로 점점 줄고, 그만큼 원금이 늘어납니다. 마지막 회차는 그동안 버린 원 미만 금액을 맞추느라 4원 많습니다. 납입일이 휴일이면(2회차) 다음 영업일로 미룹니다.</p>
+    </div>
+  </article>
+
+  <article class="stage">
+    <header><span class="no">7</span><h3>청구/입금</h3><span class="who">담당: 여신운영</span></header>
+    <p class="one">낼 돈을 알리고, 들어온 돈이 무엇을 갚은 것인지 정리합니다.</p>
+    <dl>
+      <dt>무엇을</dt><dd>청구서를 보내고 자동이체나 입금으로 돈을 받습니다. 받은 돈을 기록하는 일을 <b class="k">수납</b>이라고 합니다. 리스는 부가가치세가 없는 거래의 증빙인 <b class="k">계산서</b>도 발행합니다(면세 가정, 현행 법령 확인 필요).</dd>
+      <dt>왜</dt><dd>입금을 기록하지 않으면 돈을 낸 고객이 연체로 잡힙니다. 돈이 모자랄 때를 위해 채우는 순서도 정해 둡니다.</dd>
+      <dt>남는 것</dt><dd>청구서, 계산서, 수납 내역, 수납 전표</dd>
+    </dl>
+    <div class="case"><p class="t">2027-01-14, 첫 납입</p><p>이리스 씨가 827,102원을 냈습니다. 이자 236,893원과 원금 590,209원이 채워져 1회차는 완납입니다.</p></div>
+  </article>
+</section>
+
+<section>
+  <article class="stage split">
+    <header><span class="no">8</span><h3>연체관리</h3><span class="who">담당: 여신운영</span></header>
+    <p class="one">제때 들어오지 않은 돈을 찾아 연락하고 정상으로 되돌립니다.</p>
+    <dl>
+      <dt>무엇을</dt><dd>연체 목록에서 날수와 미납금을 확인하고, <b class="k">독촉</b>(밀린 돈을 내 달라고 알리는 일)한 내용을 남깁니다.</dd>
+      <dt>왜</dt><dd>연체는 길어질수록 갚기도 받기도 어렵습니다. 일찍 연락해야 단순한 잔액부족인지 형편이 나빠진 것인지 알 수 있습니다.</dd>
+      <dt>남는 것</dt><dd>연체 이력, 독촉 기록, <b class="k">연체이자</b>(늦은 금액과 날수에 따라 붙는 이자)</dd>
+    </dl>
+    <div class="case">
+      <p class="t">연체관리 사례: 2회차가 10일 늦었습니다</p>
+      <p>납입일인 2027-02-15에 자동이체가 잔액부족으로 실패했고, 02-25에 냈습니다.</p>
+      <p class="calc">연체이자 = 827,102 × 8.9% × 10일 ÷ 365 = <b>2,016원</b>. 연체금리 8.9%는 약정금리 5.9%에 3%p를 더한 값입니다.</p>
+      <table>
+        <thead><tr><th>02-25에 낸 돈이 채워진 순서</th><th class="n">비용(범칙금)</th><th class="n">연체이자</th><th class="n">이자</th><th class="n">원금</th></tr></thead>
+        <tbody>
+          <tr><td>실제로 낸 869,118원</td><td class="n">40,000</td><td class="n">2,016</td><td class="n">233,992</td><td class="n">593,110</td></tr>
+          <tr><td>만약 500,000원만 냈다면</td><td class="n">40,000</td><td class="n">2,016</td><td class="n">233,992</td><td class="n">223,992</td></tr>
+        </tbody>
+      </table>
+      <p style="margin-top:2mm">50만원만 내면 원금 369,118원이 밀린 채 남습니다. 이렇게 채우는 일을 <b class="k">충당</b>이라고 합니다.</p>
+      <p class="note">가산금리 3%p는 법령 원문으로 확인하지 않은 가정값입니다. 현행 법령 확인이 필요합니다.</p>
+    </div>
+  </article>
+
+  <article class="stage">
+    <header><span class="no">9</span><h3>중도상환/만기/해지</h3><span class="who">담당: 여신운영</span></header>
+    <p class="one">주고받을 돈을 한 번에 맞추고, 차를 어떻게 할지 정해 계약을 끝냅니다.</p>
+    <dl>
+      <dt>무엇을</dt><dd>만기에는 <b class="k">반납</b>(차를 돌려줌), <b class="k">인수</b>(잔존가치를 내고 삼), <b class="k">재리스</b>(더 이용함) 중에서 고릅니다. 중간에 끝내면 남은 원금과 수수료를 정산합니다.</dd>
+      <dt>왜</dt><dd>리스는 36회를 다 내도 차가 남아 있습니다. 차까지 처리해야 계약이 끝납니다.</dd>
+      <dt>남는 것</dt><dd>정산서, 종결 전표, 반납차량</dd>
+    </dl>
+    <div class="case">
+      <p class="t">2029-12-14, 이리스 씨는 반납을 골랐습니다</p>
+      <p>미납금이 없어 보증금 5,000,000원을 모두 돌려받았습니다. 인수했다면 잔존가치 2,500만원에서 보증금을 뺀 2,000만원을 더 냈을 것입니다.</p>
+      <p>만약 12회차까지 내고 해지했다면 남은 원금 40,904,618원에 해지수수료 2,728,218원(남은 원금의 10% × 남은 기간 비율)을 더하고, 보증금 500만원과 차량 평가액 4,200만원을 뺍니다. 결과는 -3,367,164원으로 고객이 돌려받습니다. 평가액이 낮으면 고객이 더 냅니다.</p>
+    </div>
+  </article>
+</section>
+
+<section>
+  <article class="stage">
+    <header><span class="no">10</span><h3>물건관리</h3><span class="who">담당: 여신운영 | 리스만</span></header>
+    <p class="one">차에 딸린 수수료, 정비, 보험, 세금, 범칙금을 챙깁니다.</p>
+    <dl>
+      <dt>무엇을</dt><dd>고객을 소개한 판매사나 에이전시에 수수료를 주고, 정비와 보험을 확인하고, 자동차세와 범칙금 고지서를 처리합니다.</dd>
+      <dt>왜</dt><dd>운용리스 차량은 회사 자산이라 고지서가 회사로 올 수 있습니다. 누가 부담할 돈인지 가르지 않으면 받을 돈을 놓칩니다.</dd>
+      <dt>남는 것</dt><dd>비용 기록. 고객 부담이면 <b class="k">가지급금</b>(대신 내고 돌려받을 돈)</dd>
+    </dl>
+    <div class="case"><p class="t">이리스 씨의 차에는</p><p>가상모터스에 이용금액의 1%인 481,818원을 수수료로 줬습니다(회사 비용). 2027년 2월의 범칙금 40,000원은 회사가 먼저 내고 이리스 씨에게 청구했습니다. 정비와 자동차세는 이리스 씨가 직접 낸다고 가정합니다.</p></div>
+  </article>
+
+  <article class="stage">
+    <header><span class="no">11</span><h3>매각/감가상각</h3><span class="who">담당: 여신운영, 감가상각은 자동</span></header>
+    <p class="one">차값이 줄어드는 만큼 매달 비용으로 적고, 돌아온 차는 팝니다.</p>
+    <dl>
+      <dt>무엇을</dt><dd>차에 든 돈을 이용 기간에 나누어 비용으로 적습니다. 이것을 <b class="k">감가상각</b>이라고 합니다. 반납된 차는 팔고, 판 금액과 <b class="k">장부금액</b>(장부에 남은 차의 값)을 비교합니다.</dd>
+      <dt>왜</dt><dd>산 달에 전부 비용으로 적으면 그달만 큰 손해로 보입니다. 리스료가 들어오는 기간에 비용도 나누어야 실제 성과가 보입니다.</dd>
+      <dt>남는 것</dt><dd>매달의 감가상각 전표, 매각 내역, 처분이익 또는 손실</dd>
+    </dl>
+    <div class="case">
+      <p class="t">36개월 동안 줄어든 값</p>
+      <p class="calc">(53,181,818 - 25,000,000) ÷ 36 = 28,181,818 ÷ 36 = 매달 <b>782,828원</b>. 나누어떨어지지 않아 일부 회차는 782,829원입니다.</p>
+      <p>만기에 장부금액은 25,000,000원이 됐고, 27,000,000원에 팔아 2,000,000원이 남았습니다. 2,300만원에 팔렸다면 200만원 손실이며, 이 위험은 회사가 집니다.</p>
+    </div>
+  </article>
+
+  <article class="stage">
+    <header><span class="no">12</span><h3>수익보정</h3><span class="who">담당: 여신운영(결산)</span></header>
+    <p class="one">아직 청구하지 않았지만 이미 번 돈을 결산일 장부에 올립니다.</p>
+    <dl>
+      <dt>무엇을</dt><dd>마지막 납입 기준일부터 <b class="k">결산일</b>(장부를 마감하는 날)까지 쌓인 이자나 리스료를 <b class="k">미수수익</b>(벌었지만 아직 못 받은 수익)으로 적고, 다음 날 되돌립니다.</dd>
+      <dt>왜</dt><dd>빼면 그해에 번 돈이 적어 보이고, 되돌리지 않으면 같은 수익이 두 번 잡힙니다.</dd>
+      <dt>남는 것</dt><dd>미수수익 전표, 되돌림 전표</dd>
+    </dl>
+    <div class="case"><p class="t">2026-12-31, 실행 후 17일이 지난 결산일</p><p class="calc">이리스 씨의 1회차는 12-14부터 01-14까지 31일입니다. 지난 17일 몫은 827,102 × 17 ÷ 31 = <b>453,572원</b>입니다. 이 금액을 수익으로 올리고 2027-01-01에 되돌립니다. 01-14에 827,102원을 받으면 12월 몫은 453,572원, 1월 몫은 나머지 373,530원으로 나뉩니다.</p></div>
+  </article>
+
+  <article class="stage last">
+    <header><span class="no">13</span><h3>회계정보</h3><span class="who">담당: 자동 생성, 담당자가 확인</span></header>
+    <p class="one">모든 거래가 장부에 어떻게 남았는지 확인합니다.</p>
+    <dl>
+      <dt>무엇을</dt><dd>업무를 처리하면 <b class="k">전표</b>(거래 하나를 장부에 적은 기록)가 함께 만들어집니다. 왼쪽을 <b class="k">차변</b>, 오른쪽을 <b class="k">대변</b>이라 하고, 양쪽 합계는 늘 같습니다.</dd>
+      <dt>왜</dt><dd>담당자가 장부를 따로 적으면 업무와 장부가 어긋날 수 있습니다. 양쪽이 다르면 시스템이 업무 처리 전체를 취소합니다.</dd>
+      <dt>남는 것</dt><dd>거래별 전표. 자세한 내용은 뒤의 &lsquo;돈의 흐름과 전표&rsquo;에서 봅니다.</dd>
+    </dl>
+    <div class="case">
+      <p class="t">이 계약으로 회사에 남은 돈</p>
+      <p>받은 돈은 선납금 5,000,000원, 리스료 29,775,676원, 연체이자 2,016원, 매각대금 27,000,000원을 더한 61,777,692원입니다. 나간 돈은 차량 53,181,818원과 수수료 481,818원을 더한 53,663,636원입니다. 차이는 <b>8,114,056원</b>입니다.</p>
+      <p class="note">보증금과 범칙금은 받은 만큼 나가서 뺐습니다. 돈을 마련하느라 낸 이자, 인건비, 세금은 빼기 전입니다.</p>
+    </div>
+  </article>
+</section>
+
+<section class="page">
+  <h2>금융리스와 운용리스</h2>
+  <p class="lead">고객에게는 둘 다 &lsquo;매달 돈을 내고 타는 차&rsquo;이지만, 누가 차를 가진 것으로 보느냐가 다릅니다.</p>
+  <p><b class="k">금융리스</b>는 사실상 할부로 사는 것에 가깝습니다. 회사 장부에는 차가 아니라 &lsquo;받을 돈&rsquo;이 올라갑니다. <b class="k">운용리스</b>는 빌려 쓰는 것에 가깝습니다. 회사 장부에 차가 올라가고, 값이 줄어드는 만큼 감가상각을 합니다.</p>
+  <table>
+    <thead><tr><th style="width:34mm"></th><th>금융리스</th><th>운용리스</th></tr></thead>
+    <tbody>
+      <tr><th>성격</th><td>할부 구입과 비슷함</td><td>장기 대여와 비슷함</td></tr>
+      <tr><th>회사 장부</th><td>금융리스채권(받을 돈)</td><td>운용리스자산(차)</td></tr>
+      <tr><th>리스료를 받으면</th><td>원금은 채권을 줄이고 이자만 수익</td><td>전액이 수익</td></tr>
+      <tr><th>감가상각</th><td>없음</td><td>매달 함</td></tr>
+      <tr><th>반납한 차가 잔존가치보다 싸면</th><td>고객이 부족분을 냄(시스템 가정)</td><td>회사가 손실을 떠안음(시스템 가정)</td></tr>
+    </tbody>
+  </table>
+  <h3>같은 숫자로 비교하면</h3>
+  <p>이리스 씨의 계약이 같은 조건의 금융리스였다고 해 봅시다. 고객이 내는 돈은 같지만 회사 장부에 잡히는 이익의 시점이 다릅니다.</p>
+  <table>
+    <thead><tr><th>회사의 이익</th><th class="n">금융리스: 이자</th><th class="n">운용리스: 리스료 + 선납금 몫 - 감가상각비</th></tr></thead>
+    <tbody>
+      <tr><td>1회차</td><td class="n">236,893원</td><td class="n">827,102 + 138,888 - 782,828 = 183,162원</td></tr>
+      <tr><td>12회차</td><td class="n">204,177원</td><td class="n">827,102 + 138,889 - 782,828 = 183,163원</td></tr>
+      <tr><td>36회차</td><td class="n">126,361원</td><td class="n">827,106 + 138,889 - 782,829 = 183,166원</td></tr>
+      <tr class="sum"><td>36회 합계</td><td class="n">6,593,858원</td><td class="n">29,775,676 + 5,000,000 - 28,181,818 = 6,593,858원</td></tr>
+    </tbody>
+  </table>
+  <p>금융리스의 이익은 처음에 크고 점점 줄어듭니다. 운용리스의 이익은 매달 거의 같습니다. 36개월을 합하면 원 단위까지 같습니다. 실제로 번 돈은 같고 <b>언제 벌었다고 적느냐</b>만 다른 것입니다.</p>
+  <p class="note">&lsquo;선납금 몫&rsquo;은 처음에 받은 선납금 500만원을 36개월에 나누어 수익으로 적은 금액입니다. 시스템에서 두 상품의 금리는 다르지만 비교를 위해 5.9%로 맞췄습니다. 수수료, 연체이자, 매각이익은 뺐습니다. 실제 회계에서 두 리스를 나누는 기준은 회계기준을 확인해야 합니다.</p>
+</section>
+
+<section class="page">
+  <h2>기업대출은 어디가 다른가</h2>
+  <p class="lead">차가 없습니다. 그래서 차와 관련된 단계가 빠지고, 회사의 체력과 담보를 더 자세히 봅니다.</p>
+  <table>
+    <thead><tr><th style="width:24mm">단계</th><th style="width:56mm">차량리스</th><th>기업대출</th></tr></thead>
+    <tbody>
+      <tr><th>심사</th><td>개인의 상환부담, 잔존가치</td><td>부채비율, 이자보상배율, 담보, 매출 대비 한도</td></tr>
+      <tr><th>계약</th><td>리스 약정</td><td>대출 약정과 담보권 설정(못 갚으면 담보에서 먼저 돌려받을 권리를 등기)</td></tr>
+      <tr><th>발주</th><td>있음</td><td>없음. 계약 뒤 바로 실행</td></tr>
+      <tr><th>실행</th><td>판매사에 지급</td><td><b class="k">차주</b>(돈을 빌린 사람) 계좌로 지급</td></tr>
+      <tr><th>물건·매각</th><td>수수료, 정비, 보험, 매각</td><td>없음</td></tr>
+      <tr><th>끝날 때</th><td>반납, 인수, 재리스 중 선택</td><td>모두 갚으면 자동 종결, 담보권 말소</td></tr>
+    </tbody>
+  </table>
+  <h3>두 번째 사례: 가상정밀(주)</h3>
+  <p>부품을 만드는 가상정밀(주)가 원자재를 사려고 1억원을 12개월 동안 빌렸습니다. 금리는 6.5%, 갚는 방식은 매달 같은 금액을 내는 <b class="k">원리금균등</b>입니다. 감정가 2억원의 공장을 담보로 맡겼습니다.</p>
+  <table>
+    <thead><tr><th style="width:30mm">심사 항목</th><th class="n" style="width:24mm">결과</th><th>읽는 법</th></tr></thead>
+    <tbody>
+      <tr><th>부채비율</th><td class="n">162.98%</td><td>빚이 자기 돈의 몇 배인가. 300%를 넘으면 조건부 권고</td></tr>
+      <tr><th>이자보상배율</th><td class="n">3.06배</td><td>영업으로 번 돈으로 이자를 몇 번 낼 수 있나. 1배가 안 되면 번 돈으로 이자도 못 냄</td></tr>
+      <tr><th>LTV</th><td class="n">50.00%</td><td>담보 가치에서 대출이 차지하는 비율(1억원 ÷ 2억원). 80%를 넘으면 조건부 권고</td></tr>
+    </tbody>
+  </table>
+  <table>
+    <thead><tr><th>회차</th><th>납입일</th><th class="n">낼 돈</th><th class="n">이자</th><th class="n">원금</th><th class="n">남은 원금</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>2027-01-14</td><td class="n">8,629,641원</td><td class="n">541,666원</td><td class="n">8,087,975원</td><td class="n">91,912,025원</td></tr>
+      <tr><td>2</td><td>2027-02-15</td><td class="n">8,629,641원</td><td class="n">497,856원</td><td class="n">8,131,785원</td><td class="n">83,780,240원</td></tr>
+      <tr><td>12</td><td>2027-12-14</td><td class="n">8,629,644원</td><td class="n">46,492원</td><td class="n">8,583,152원</td><td class="n">0원</td></tr>
+      <tr class="sum"><td colspan="2">12회 합계</td><td class="n">103,555,695원</td><td class="n">3,555,695원</td><td class="n">100,000,000원</td><td></td></tr>
+    </tbody>
+  </table>
+  <p>이리스 씨의 납입표는 2,500만원이 남은 채 끝났지만, 대출은 잔존가치가 없으므로 0원까지 갚습니다. 원금이 빠르게 줄어 12개월 동안 낸 이자는 1억원의 6.5%인 650만원보다 훨씬 적은 3,555,695원입니다.</p>
+  <p>결산일의 수익보정은 이자를 날수로 계산합니다. 2026-12-31까지 17일이면 100,000,000 × 6.5% × 17 ÷ 365 = 302,739원입니다.</p>
+</section>
+
+<section class="page">
+  <h2>돈의 흐름과 전표</h2>
+  <p>왼쪽은 회사 통장에서 일어난 일, 오른쪽은 장부에 적힌 내용입니다. 규칙은 하나입니다. <b>자산과 비용이 늘면 차변, 부채와 수익이 늘면 대변</b>에 적고, 줄면 반대쪽에 적습니다.</p>
+  <table class="jr" style="break-inside:auto">
+    <thead><tr><th style="width:37mm">무슨 일</th><th class="n" style="width:25mm">회사 통장</th><th style="width:56mm">차변</th><th>대변</th></tr></thead>
+    <tbody>
+      <tr class="grp"><td colspan="4">이리스 씨의 운용리스 (2026-12 ~ 2029-12)</td></tr>
+      <tr><td>12-08 계약금 선급</td><td class="n">-5,000,000</td><td><div class="a"><span>선급자산</span><span>5,000,000</span></div></td><td><div class="a"><span>보통예금</span><span>5,000,000</span></div></td></tr>
+      <tr><td>12-14 실행<br>잔금을 보내고 선납금·보증금을 받음</td><td class="n">-48,181,818<br>+10,000,000</td><td><div class="a"><span>운용리스자산</span><span>53,181,818</span></div><div class="a"><span>보통예금</span><span>10,000,000</span></div></td><td><div class="a"><span>선급자산</span><span>5,000,000</span></div><div class="a"><span>보통예금</span><span>48,181,818</span></div><div class="a"><span>선수리스료</span><span>5,000,000</span></div><div class="a"><span>리스보증금</span><span>5,000,000</span></div></td></tr>
+      <tr><td>12-14 판매사 수수료</td><td class="n">-481,818</td><td><div class="a"><span>지급수수료</span><span>481,818</span></div></td><td><div class="a"><span>보통예금</span><span>481,818</span></div></td></tr>
+      <tr><td>12-31 수익보정</td><td class="n">움직임 없음</td><td><div class="a"><span>미수수익</span><span>453,572</span></div></td><td><div class="a"><span>운용리스료수익</span><span>453,572</span></div></td></tr>
+      <tr><td>01-01 되돌림</td><td class="n">움직임 없음</td><td><div class="a"><span>운용리스료수익</span><span>453,572</span></div></td><td><div class="a"><span>미수수익</span><span>453,572</span></div></td></tr>
+      <tr><td>01-14 1회차 감가상각, 선납금 몫 수익</td><td class="n">움직임 없음</td><td><div class="a"><span>감가상각비</span><span>782,828</span></div><div class="a"><span>선수리스료</span><span>138,888</span></div></td><td><div class="a"><span>감가상각누계액</span><span>782,828</span></div><div class="a"><span>운용리스료수익</span><span>138,888</span></div></td></tr>
+      <tr><td>01-14 1회차 수납</td><td class="n">+827,102</td><td><div class="a"><span>보통예금</span><span>827,102</span></div></td><td><div class="a"><span>운용리스료수익</span><span>827,102</span></div></td></tr>
+      <tr><td>2월 범칙금 대신 납부</td><td class="n">-40,000</td><td><div class="a"><span>가지급금</span><span>40,000</span></div></td><td><div class="a"><span>보통예금</span><span>40,000</span></div></td></tr>
+      <tr><td>02-25 2회차 연체 수납</td><td class="n">+869,118</td><td><div class="a"><span>보통예금</span><span>869,118</span></div></td><td><div class="a"><span>가지급금</span><span>40,000</span></div><div class="a"><span>연체이자수익</span><span>2,016</span></div><div class="a"><span>운용리스료수익</span><span>827,102</span></div></td></tr>
+      <tr><td>2029-12-14 만기 반납<br>보증금을 돌려줌</td><td class="n">-5,000,000</td><td><div class="a"><span>반납차량</span><span>25,000,000</span></div><div class="a"><span>감가상각누계액</span><span>28,181,818</span></div><div class="a"><span>리스보증금</span><span>5,000,000</span></div></td><td><div class="a"><span>운용리스자산</span><span>53,181,818</span></div><div class="a"><span>보통예금</span><span>5,000,000</span></div></td></tr>
+      <tr><td>반납차량 매각</td><td class="n">+27,000,000</td><td><div class="a"><span>보통예금</span><span>27,000,000</span></div></td><td><div class="a"><span>반납차량</span><span>25,000,000</span></div><div class="a"><span>리스자산처분이익</span><span>2,000,000</span></div></td></tr>
+      <tr class="grp"><td colspan="4">가상정밀(주)의 대출</td></tr>
+      <tr><td>12-14 실행</td><td class="n">-100,000,000</td><td><div class="a"><span>대출채권</span><span>100,000,000</span></div></td><td><div class="a"><span>보통예금</span><span>100,000,000</span></div></td></tr>
+      <tr><td>12-31 수익보정</td><td class="n">움직임 없음</td><td><div class="a"><span>미수수익</span><span>302,739</span></div></td><td><div class="a"><span>대출이자수익</span><span>302,739</span></div></td></tr>
+      <tr><td>01-01 되돌림</td><td class="n">움직임 없음</td><td><div class="a"><span>대출이자수익</span><span>302,739</span></div></td><td><div class="a"><span>미수수익</span><span>302,739</span></div></td></tr>
+      <tr><td>01-14 1회차 수납</td><td class="n">+8,629,641</td><td><div class="a"><span>보통예금</span><span>8,629,641</span></div></td><td><div class="a"><span>대출채권</span><span>8,087,975</span></div><div class="a"><span>대출이자수익</span><span>541,666</span></div></td></tr>
+    </tbody>
+  </table>
+  <p class="note">선수리스료는 미리 받았지만 아직 수익으로 적지 않은 리스료이고, 감가상각누계액은 지금까지 한 감가상각의 합계입니다. 반복되는 회차는 뺐습니다. 일부 계정 이름은 화면에서 조금 다르게 보일 수 있습니다.</p>
+  <p>이 표에서 볼 것은 두 가지입니다. 돈이 움직이지 않아도 전표는 생깁니다(감가상각, 수익보정). 또 돈을 받았다고 모두 수익은 아닙니다. 보증금은 돌려줄 돈(부채)이고, 대출 원금은 빌려준 돈이 돌아온 것입니다.</p>
+</section>
+
+<section class="page">
+  <h2>직접 해 보기</h2>
+  <p>직원 화면은 <code>http://localhost:5173</code>, 고객 화면은 주소 뒤에 <code>/my</code>를 붙여 엽니다. 시스템을 켜는 방법은 저장소의 README에 있습니다. 직원 비밀번호는 모두 <code>.env</code> 파일의 <code>DEMO_PASSWORD</code>입니다.</p>
+  <table>
+    <thead><tr><th style="width:60mm">계정</th><th style="width:24mm">직무</th><th>할 수 있는 일</th></tr></thead>
+    <tbody>
+      <tr><td><code>sales1</code></td><td>영업</td><td>상담, 고객 등록, 신청, 계약</td></tr>
+      <tr><td><code>screen1</code></td><td>심사</td><td>외부정보 조회, 심사의견</td></tr>
+      <tr><td><code>approve1</code> / <code>approve2</code> / <code>approve3</code></td><td>승인권자</td><td>1억원 이하 / 5억원 이하 / 금액 제한 없이 결재</td></tr>
+      <tr><td><code>ops1</code></td><td>여신운영</td><td>발주, 실행, 수납, 연체, 해지·만기, 일마감(<code>admin</code>도 가능)</td></tr>
+    </tbody>
+  </table>
+  <h3>연습 1. 가상정밀(주)의 대출 (짧은 길)</h3>
+  <ol>
+    <li><code>sales1</code>: 법인 고객을 가상번호 <code>9990000011</code>로 등록하고 조회 동의를 남깁니다. 운전자금대출 1억원, 12개월, 원리금균등에 감정가 2억원 담보를 넣어 신청하고 접수합니다.</li>
+    <li><code>screen1</code>: 외부정보를 조회하고 의견을 등록합니다. 금리가 6.5%인지 확인합니다.</li>
+    <li><code>approve1</code>: 결재합니다. 이어서 <code>sales1</code>이 계약을 체결합니다.</li>
+    <li><code>ops1</code>: 대출을 실행하고, 자동이체를 끈 채 첫 납입일까지 일마감합니다. 청구액 8,629,641원을 수납한 뒤 전표를 봅니다.</li>
+    <li><code>ops1</code>: 중도상환 정산금을 조회해 처리하고, 담보가 말소됐는지 확인합니다.</li>
+  </ol>
+  <h3>연습 2. 이리스 씨의 리스 (전체 길)</h3>
+  <ol>
+    <li><code>sales1</code>: 조건표를 만들고 개인 고객을 <code>V000000015</code>로 등록합니다. 사례와 같은 조건으로 운용리스를 신청합니다.</li>
+    <li><code>screen1</code>, <code>approve1</code>, <code>sales1</code>: 심사, 승인, 계약을 차례로 처리합니다.</li>
+    <li><code>ops1</code>: 발주하고 500만원을 선급한 뒤, 검수를 하기 전에 실행을 시도해 봅니다. 막히는 것을 확인하고 검수 후 다시 실행합니다.</li>
+    <li><code>ops1</code>: 1회차 납입일까지 일마감하고 827,102원을 직접 수납합니다. 2회차 납입일에서 10일을 더 넘겨 연체이자 2,016원을 확인합니다.</li>
+    <li><code>ops1</code>: 범칙금 40,000원을 고객 부담으로 등록하고 869,118원을 수납합니다. 전표를 앞의 표와 비교합니다.</li>
+  </ol>
+  <table>
+    <thead><tr><th style="width:38mm">가상번호 끝자리</th><th>볼 수 있는 상황</th></tr></thead>
+    <tbody>
+      <tr><td>0~4</td><td>정상</td></tr>
+      <tr><td>5</td><td>심사는 정상이지만 자동이체가 늘 잔액부족으로 실패(연체 연습용)</td></tr>
+      <tr><td>6 / 7 / 8 / 9</td><td>저신용 / 다른 회사 연체 / 사업자 휴업 / 외부기관 응답 지연</td></tr>
+    </tbody>
+  </table>
+  <p class="note">일마감은 되돌릴 수 없고 한 번에 400일까지 넘길 수 있습니다. 실행일이 사례와 다르면 납입일과 휴일은 달라지지만 회차별 금액은 같습니다. 번호의 다른 자리를 바꾸면 신용등급과 금리도 달라집니다. 실제 주민등록번호나 사업자등록번호는 넣지 마세요.</p>
+</section>
+
+<section class="page">
+  <h2>용어 사전</h2>
+  <dl class="dict">
+    <div><dt>가산금리</dt><dd>연체했을 때 원래 금리에 더하는 금리. 시스템의 3%p는 가정값</dd></div>
+    <div><dt>가지급금</dt><dd>고객이 낼 돈을 회사가 먼저 내고 돌려받을 때까지 적어 두는 자산</dd></div>
+    <div><dt>감가상각</dt><dd>오래 쓰는 물건의 값을 사용하는 기간에 나누어 비용으로 적는 것</dd></div>
+    <div><dt>검수</dt><dd>받은 차가 주문한 것과 같은지 확인하는 일</dd></div>
+    <div><dt>결산</dt><dd>일정 기간에 얼마를 벌고 썼는지 장부를 마감해 확인하는 일</dd></div>
+    <div><dt>경과이자</dt><dd>마지막 납입 기준일부터 날짜가 지나며 쌓인 이자</dd></div>
+    <div><dt>계산서</dt><dd>부가가치세가 없는 거래에 발행하는 증빙</dd></div>
+    <div><dt>금융리스</dt><dd>할부 구입과 비슷한 리스. 회사 장부에는 받을 돈으로 적음</dd></div>
+    <div><dt>담보</dt><dd>돈을 갚지 못할 때를 대비해 맡기는 재산</dd></div>
+    <div><dt>대변</dt><dd>전표의 오른쪽. 부채와 수익이 늘면 적는 자리</dd></div>
+    <div><dt>독촉</dt><dd>밀린 돈을 내 달라고 알리는 일</dd></div>
+    <div><dt>미수수익</dt><dd>벌었지만 아직 받지 못한 수익</dd></div>
+    <div><dt>발주</dt><dd>판매사에 차를 정식으로 주문하는 일</dd></div>
+    <div><dt>보증금</dt><dd>맡겨 두었다가 끝날 때 정산해 돌려받는 돈</dd></div>
+    <div><dt>부결</dt><dd>심사 결과 거래하지 않기로 하는 결정</dd></div>
+    <div><dt>부채비율</dt><dd>회사의 빚을 자기 돈과 비교한 비율</dd></div>
+    <div><dt>상환부담</dt><dd>1년 소득에서 1년 동안 갚을 돈이 차지하는 비율</dd></div>
+    <div><dt>상환스케줄</dt><dd>회차별 납입일과 금액을 적은 표</dd></div>
+    <div><dt>선급자산</dt><dd>차를 받기 전에 회사가 판매사에 먼저 낸 돈</dd></div>
+    <div><dt>선납금</dt><dd>고객이 리스료 일부를 미리 내는 돈. 돌려받지 않음</dd></div>
+    <div><dt>선수리스료</dt><dd>미리 받았지만 아직 수익으로 적지 않은 리스료</dd></div>
+    <div><dt>수납</dt><dd>고객이 낸 돈을 받아 장부에 기록하는 일</dd></div>
+    <div><dt>실행</dt><dd>승인과 계약이 끝난 거래의 돈을 실제로 내보내는 일</dd></div>
+    <div><dt>약정</dt><dd>금액, 금리, 기간 같은 조건에 서로 동의하는 계약</dd></div>
+    <div><dt>약정금리</dt><dd>계약서에 정한 금리</dd></div>
+    <div><dt>에이전시</dt><dd>고객을 소개하고 수수료를 받는 곳</dd></div>
+    <div><dt>여신</dt><dd>금융회사가 돈을 빌려주거나 신용을 제공하는 일</dd></div>
+    <div><dt>연체이자</dt><dd>늦게 낸 금액과 날수에 따라 붙는 이자</dd></div>
+    <div><dt>운용리스</dt><dd>빌려 쓰는 성격의 리스. 차는 회사 자산</dd></div>
+    <div><dt>원금</dt><dd>빌리거나 이용한 돈 자체. 이자를 뺀 금액</dd></div>
+    <div><dt>원리금균등</dt><dd>원금과 이자를 합해 매달 같은 금액을 내는 방식</dd></div>
+    <div><dt>원장</dt><dd>계약 하나의 거래와 잔액을 모은 기본 장부</dd></div>
+    <div><dt>이자보상배율</dt><dd>영업으로 번 돈으로 이자를 몇 번 낼 수 있는지 나타낸 값</dd></div>
+    <div><dt>인수</dt><dd>만기에 잔존가치를 내고 차를 사는 것</dd></div>
+    <div><dt>일마감</dt><dd>하루 업무를 닫고 기준일을 다음 날로 넘기는 작업</dd></div>
+    <div><dt>잔존가치</dt><dd>만기에 차에 남아 있을 것으로 정한 값</dd></div>
+    <div><dt>장부금액</dt><dd>취득원가에서 지금까지의 감가상각을 뺀 값</dd></div>
+    <div><dt>재리스</dt><dd>만기 뒤에 같은 차를 조건을 새로 정해 더 이용하는 것</dd></div>
+    <div><dt>전결</dt><dd>금액에 따라 정해 둔 사람이 최종 결정하는 권한</dd></div>
+    <div><dt>전표</dt><dd>거래 하나를 장부에 적은 기록</dd></div>
+    <div><dt>중도상환</dt><dd>만기 전에 남은 돈을 한꺼번에 갚는 것</dd></div>
+    <div><dt>차변</dt><dd>전표의 왼쪽. 자산과 비용이 늘면 적는 자리</dd></div>
+    <div><dt>차주</dt><dd>돈을 빌린 사람이나 회사</dd></div>
+    <div><dt>처분손익</dt><dd>물건을 판 금액과 장부금액의 차이</dd></div>
+    <div><dt>충당</dt><dd>들어온 돈을 비용, 연체이자, 이자, 원금 순서로 채우는 것</dd></div>
+    <div><dt>취득원가</dt><dd>차량가격에 취득세를 더한 금액</dd></div>
+    <div><dt>해지수수료</dt><dd>약속한 기간보다 일찍 끝낼 때 내는 돈</dd></div>
+    <div><dt>LTV</dt><dd>담보 가치에서 대출이 차지하는 비율. 먼저 잡힌 빚이 있으면 더해서 계산</dd></div>
+  </dl>
+</section>
+</body>
+</html>

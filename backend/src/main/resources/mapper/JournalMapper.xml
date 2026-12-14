@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.capital.accounting.JournalMapper">
+    <insert id="insert">
+        <include refid="com.capital.common.CommonMapper.actor"/>
+        INSERT INTO JOURNAL (JOURNAL_ID, CONTRACT_ID, JOURNAL_DATE, JOURNAL_TYPE, DESCRIPTION, CREATED_BY)
+        VALUES (#{id}, #{contractId}, #{date}, #{type}, #{description}, #{actor})
+    </insert>
+    <insert id="insertLine">
+        <include refid="com.capital.common.CommonMapper.actor"/>
+        INSERT INTO JOURNAL_LINE (JOURNAL_ID, LINE_NO, SIDE, ACCOUNT_CODE, ACCOUNT_NAME, AMOUNT, CREATED_BY)
+        VALUES (#{id}, #{no}, #{line.side}, #{code}, #{name}, #{line.amount}, #{actor})
+    </insert>
+    <select id="find" resultType="com.capital.accounting.JournalRow">
+        SELECT J.JOURNAL_ID, J.CONTRACT_ID, C.CONTRACT_NO, J.JOURNAL_DATE, J.JOURNAL_TYPE, J.DESCRIPTION,
+               L.LINE_NO, L.SIDE, L.ACCOUNT_CODE, L.ACCOUNT_NAME, L.AMOUNT
+        FROM JOURNAL J
+        JOIN JOURNAL_LINE L ON L.JOURNAL_ID = J.JOURNAL_ID
+        JOIN CONTRACT C ON C.CONTRACT_ID = J.CONTRACT_ID
+        <if test="contractId != null">WHERE J.CONTRACT_ID = #{contractId}</if>
+        ORDER BY J.JOURNAL_ID DESC, L.LINE_NO FETCH FIRST 500 ROWS ONLY
+    </select>
+</mapper>

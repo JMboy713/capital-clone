@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.capital.screening.ScreeningMapper">
+    <select id="find" resultType="com.capital.screening.Screening">
+        SELECT APPLICATION_ID, SCREENER_ID, CREDIT_SCORE, CREDIT_GRADE, OVERDUE_COUNT, BUSINESS_STATUS, ANNUAL_INCOME,
+               OTHER_DEBT, DEBT_RATIO, INTEREST_COVERAGE, LTV, REPAYMENT_BURDEN, MARKET_RESIDUAL, RECOMMENDATION,
+               REASONS, SUGGESTED_LIMIT, SUGGESTED_RATE, OPINION, OPINION_TEXT, APPROVED_AMOUNT, APPROVED_RATE
+        FROM SCREENING WHERE APPLICATION_ID = #{applicationId}
+    </select>
+    <select id="approval" resultType="com.capital.screening.Approval">
+        SELECT L.APPROVAL_ID, L.REQUIRED_LEVEL, A.LEVEL_NAME, L.DECISION, E.EMPLOYEE_NAME AS APPROVER_NAME,
+               L.DECISION_TEXT, L.DECIDED_DATE
+        FROM APPROVAL_LINE L
+        JOIN APPROVAL_AUTHORITY A ON A.APPROVAL_LEVEL = L.REQUIRED_LEVEL
+        LEFT JOIN EMPLOYEE E ON E.EMPLOYEE_ID = L.APPROVER_ID
+        WHERE L.APPLICATION_ID = #{applicationId}
+    </select>
+    <insert id="insert">
+        <include refid="com.capital.common.CommonMapper.actor"/>
+        INSERT INTO SCREENING (APPLICATION_ID, SCREENER_ID, CREDIT_SCORE, CREDIT_GRADE, OVERDUE_COUNT, BUSINESS_STATUS,
+                               ANNUAL_INCOME, OTHER_DEBT, DEBT_RATIO, INTEREST_COVERAGE, LTV, REPAYMENT_BURDEN,
+                               MARKET_RESIDUAL, RECOMMENDATION, REASONS, SUGGESTED_LIMIT, SUGGESTED_RATE, CREATED_BY)
+        VALUES (#{applicationId}, #{screenerId}, #{creditScore}, #{creditGrade}, #{overdueCount}, #{businessStatus},
+                #{annualIncome}, #{otherDebt}, #{debtRatio}, #{interestCoverage}, #{ltv}, #{repaymentBurden},
+                #{marketResidual}, #{recommendation}, #{reasons}, #{suggestedLimit}, #{suggestedRate}, #{actor})
+    </insert>
+    <update id="updateOpinion">
+        <include refid="com.capital.common.CommonMapper.actor"/>
+        UPDATE SCREENING SET OPINION = #{o.opinion}, OPINION_TEXT = #{o.text}, APPROVED_AMOUNT = #{o.approvedAmount},
+               APPROVED_RATE = #{o.approvedRate}, <include refid="com.capital.common.CommonMapper.touch"/>
+        WHERE APPLICATION_ID = #{id}
+    </update>
+    <insert id="insertApproval">
+        <include refid="com.capital.common.CommonMapper.actor"/>
+        INSERT INTO APPROVAL_LINE (APPROVAL_ID, APPLICATION_ID, REQUIRED_LEVEL, DECISION, CREATED_BY)
+        VALUES (#{id}, #{applicationId}, #{level}, 'PENDING', #{actor})
+    </insert>
+    <update id="decide">
+        <include refid="com.capital.common.CommonMapper.actor"/>
+        UPDATE APPROVAL_LINE SET DECISION = #{decision}, APPROVER_ID = #{approverId}, DECISION_TEXT = #{text},
+               DECIDED_DATE = #{date}, <include refid="com.capital.common.CommonMapper.touch"/>
+        WHERE APPLICATION_ID = #{applicationId} AND DECISION = 'PENDING'
+    </update>
+</mapper>

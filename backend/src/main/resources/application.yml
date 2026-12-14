@@ -1,0 +1,30 @@
+spring:
+  application:
+    name: capital
+  config:
+    import: "optional:file:../.env[.properties]"
+  profiles:
+    default: local
+  datasource:
+    url: ${DB_URL:jdbc:oracle:thin:@//localhost:1521/FREEPDB1}
+    username: ${DB_USERNAME:capital}
+    password: ${DB_PASSWORD:}
+mybatis:
+  mapper-locations: classpath:mapper/**/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+    arg-name-based-constructor-auto-mapping: true
+    jdbc-type-for-null: "NULL"
+server:
+  address: 127.0.0.1
+  servlet:
+    session:
+      timeout: 60m
+      cookie:
+        http-only: true
+        same-site: lax
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

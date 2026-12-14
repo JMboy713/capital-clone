@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.capital.contract.ContractMapper">
+    <sql id="select">
+        SELECT C.CONTRACT_ID, C.CONTRACT_NO, C.APPLICATION_ID, C.CUSTOMER_ID, U.CUSTOMER_NAME, U.ID_NO, C.PRODUCT_CODE,
+               P.PRODUCT_NAME, P.PRODUCT_TYPE, C.STATUS, C.PRINCIPAL, C.RATE, C.TERM_MONTHS, C.REPAYMENT_METHOD,
+               C.RESIDUAL_VALUE, C.DEPOSIT, C.PREPAYMENT, C.ACQUISITION_COST, C.BANK_NAME, C.ACCOUNT_NO,
+               C.CONTRACT_DATE, C.START_DATE, C.END_DATE, C.UNPAID_COST,
+               (SELECT NVL(SUM(S.PAID_PRINCIPAL), 0) FROM REPAYMENT_SCHEDULE S WHERE S.CONTRACT_ID = C.CONTRACT_ID) AS PAID_PRINCIPAL
+        FROM CONTRACT C
+        JOIN CUSTOMER U ON U.CUSTOMER_ID = C.CUSTOMER_ID
+        JOIN PRODUCT P ON P.PRODUCT_CODE = C.PRODUCT_CODE
+    </sql>
+    <select id="findAll" resultType="com.capital.contract.Contract">
+        <include refid="select"/>
+        <if test="status != null">WHERE C.STATUS = #{status}</if>
+        ORDER BY C.CONTRACT_ID DESC FETCH FIRST 200 ROWS ONLY
+    </select>
+    <select id="findByCustomer" resultType="com.capital.contract.Contract">
+        <include refid="select"/> WHERE C.CUSTOMER_ID = #{customerId} ORDER BY C.CONTRACT_ID DESC
+    </select>
+    <select id="find" resultType="com.capital.contract.Contract"><include refid="select"/> WHERE C.CONTRACT_ID = #{id}</select>
+    <select id="lock" resultType="long" flushCache="true">SELECT CONTRACT_ID FROM CONTRACT WHERE CONTRACT_ID = #{id} FOR UPDATE</select>
+    <select id="vehicle" resultType="com.capital.contract.LeaseVehicle">
+        SELECT VEHICLE_NAME, DEALER_NAME, VEHICLE_PRICE, PLATE_NO, CHASSIS_NO, INSURANCE_POLICY_NO, REGISTERED_DATE
+        FROM LEASE_VEHICLE WHERE CONTRACT_ID = #{id}
+    </select>
+    <select id="schedule" resultType="com.capital.calculation.ScheduleRow">
+        SELECT SEQ, PERIOD_END, DUE_DATE, PRINCIPAL, INTEREST, BALANCE, PAID_PRINCIPAL, PAID_INTEREST, LATE_UNPAID,
+               LATE_BASE_DATE, DEPRECIATION, PREPAID_INCOME, RECOGNIZED
+        FROM REPAYMENT_SCHEDULE WHERE CONTRACT_ID = #{id} ORDER BY SEQ
+    </select>
+    <insert id="insert">
+        <include refid="com.capital.common.CommonMapper.actor"/>
+        INSERT INTO CONTRACT (CONTRACT_ID, CONTRACT_NO, APPLICATION_ID, CUSTOMER_ID, PRODUCT_CODE, STATUS, PRINCIPAL, RATE,
+                              TERM_MONTHS, REPAYMENT_METHOD, RESIDUAL_VALUE, DEPOSIT, PREPAYMENT, ACQUISITION_COST,
+                              BANK_NAME, ACCOUNT_NO, CONTRACT_DATE, CREATED_BY)
+        VALUES (#{contractId}, #{contractNo}, #{applicationId}, #{customerId}, #{productCode}, #{status}, #{principal}, #{rate},
+                #{termMonths}, #{repaymentMethod}, #{residualValue}, #{deposit}, #{prepayment}, #{acquisitionCost},
+                #{bankName}, #{accountNo}, #{contractDate}, #{actor})
+    </insert>
+    <insert id="insertVehicle">
+        <include refid="com.capital.common.CommonMapper.actor"/>
+        INSERT INTO LEASE_VEHICLE (CONTRACT_ID, VEHICLE_NAME, DEALER_NAME, VEHICLE_PRICE, CREATED_BY)
+        VALUES (#{id}, #{v.vehicleName}, #{v.dealerName}, #{v.vehiclePrice}, #{actor})
+    </insert>
+    <update id="registerVehicle">
+        <include refid="com.capital.common.CommonMapper.actor"/>
+        UPDATE LEASE_VEHICLE SET PLATE_NO = #{plateNo}, CHASSIS_NO = #{chassisNo}, INSURANCE_POLICY_NO = #{policyNo},
+               REGISTERED_DATE = #{date}, <include refid="com.capital.common.CommonMapper.touch"/>
+        WHERE CONTRACT_ID = #{id}
+    </update>
+    <update id="updateStatus">
+        <include refid="com.capital.common.CommonMapper.actor"/>
+        UPDATE CONTRACT SET STATUS = #{to}, <include refid="com.capital.common.CommonMapper.touch"/>
+        WHERE CONTRACT_ID = #{id} AND STATUS = #{from}
+    </update>
+    <update id="updateTerm">
+        <include refid="com.capital.common.CommonMapper.actor"/>
+        UPDATE CONTRACT SET START_DATE = #{start}, END_DATE = #{end}, TERM_MONTHS = #{months}, RESIDUAL_VALUE = #{residual},
+               <include refid="com.capital.common.CommonMapper.touch"/>
+        WHERE CONTRACT_ID = #{id}
+    </update>
+    <insert id="insertInstallment">
+        <include refid="com.capital.common.CommonMapper.actor"/>
+        INSERT INTO REPAYMENT_SCHEDULE (CONTRACT_ID, SEQ, PERIOD_END, DUE_DATE, PRINCIPAL, INTEREST, BALANCE, LATE_BASE_DATE,
+                                        DEPRECIATION, PREPAID_INCOME, CREATED_BY)
+        VALUES (#{id}, #{i.seq}, #{i.periodEnd}, #{i.dueDate}, #{i.principal}, #{i.interest}, #{i.balance}, #{i.dueDate},
+                #{depreciation}, #{prepaidIncome}, #{actor})
+    </insert>
+    <update id="pay">
+        <include refid="com.capital.common.CommonMapper.actor"/>
+        UPDATE REPAYMENT_SCHEDULE
+        SET PAID_PRINCIPAL = PAID_PRINCIPAL + #{principal}, PAID_INTEREST = PAID_INTEREST + #{interest},
+            LATE_UNPAID = #{lateUnpaid}, LATE_BASE_DATE = GREATEST(LATE_BASE_DATE, #{date}),
+            <include refid="com.capital.common.CommonMapper.touch"/>
+        WHERE CONTRACT_ID = #{id} AND SEQ = #{seq}
+    </update>
+    <update id="addCost">
+        <include refid="com.capital.common.CommonMapper.actor"/>
+        UPDATE CONTRACT SET UNPAID_COST = UNPAID_COST + #{amount}, <include refid="com.capital.common.CommonMapper.touch"/>
+        WHERE CONTRACT_ID = #{id}
+    </update>
+</mapper>

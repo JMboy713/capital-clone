@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.capital.servicing.ServicingMapper">
+    <sql id="unpaid">(S.PAID_PRINCIPAL &lt; S.PRINCIPAL OR S.PAID_INTEREST &lt; S.INTEREST OR S.LATE_UNPAID > 0)</sql>
+    <insert id="insertDisbursement">
+        <include refid="com.capital.common.CommonMapper.actor"/>
+        INSERT INTO DISBURSEMENT (CONTRACT_ID, PAYEE, AMOUNT, DISBURSED_DATE, BANK_TX_NO, CREATED_BY)
+        VALUES (#{id}, #{payee}, #{amount}, #{date}, #{txNo}, #{actor})
+    </insert>
+    <insert id="insertReceipt">
+        <include refid="com.capital.common.CommonMapper.actor"/>
+        INSERT INTO RECEIPT (RECEIPT_ID, CONTRACT_ID, IDEMPOTENCY_KEY, RECEIPT_DATE, AMOUNT, CHANNEL, CREATED_BY)
+        VALUES (#{id}, #{contractId}, #{key}, #{date}, #{amount}, #{channel}, #{actor})
+    </insert>
+    <insert id="insertAllocation">
+        <include refid="com.capital.common.CommonMapper.actor"/>
+        INSERT INTO RECEIPT_ALLOCATION (RECEIPT_ID, SEQ, KIND, AMOUNT, CREATED_BY)
+        VALUES (#{id}, #{a.seq}, #{a.kind}, #{a.amount}, #{actor})
+    </insert>
+    <select id="receipts" resultType="com.capital.servicing.Receipt">
+        SELECT R.RECEIPT_ID, R.RECEIPT_DATE, R.AMOUNT, R.CHANNEL, A.SEQ, A.KIND, A.AMOUNT AS ALLOCATED_AMOUNT
+        FROM RECEIPT R JOIN RECEIPT_ALLOCATION A ON A.RECEIPT_ID = R.RECEIPT_ID
+        WHERE R.CONTRACT_ID = #{contractId}
+        ORDER BY R.RECEIPT_ID DESC, A.SEQ, DECODE(A.KIND, 'COST', 1, 'LATE', 2, 'INTEREST', 3, 4)
+    </select>
+    <insert id="openOverdue">
+        <include refid="com.capital.common.CommonMapper.actor"/>
+        INSERT INTO OVERDUE (OVERDUE_ID, CONTRACT_ID, START_DATE, CREATED_BY) VALUES (#{id}, #{contractId}, #{date}, #{actor})
+    </insert>
+    <update id="closeOverdue">
+        <include refid="com.capital.common.CommonMapper.actor"/>
+        UPDATE OVERDUE SET END_DATE = #{date}, <include refid="com.capital.common.CommonMapper.touch"/>
+        WHERE CONTRACT_ID = #{contractId} AND END_DATE IS NULL
+    </update>
+    <insert id="insertTermination">
+        <include refid="com.capital.common.CommonMapper.actor"/>
+        INSERT INTO EARLY_TERMINATION (CONTRACT_ID, TERMINATION_DATE, UNDUE_PRINCIPAL, ARREARS, ACCRUED_INTEREST, FEE,
+                                       DEPOSIT, VEHICLE_VALUE, SETTLEMENT, CREATED_BY)
+        VALUES (#{id}, #{date}, #{s.unduePrincipal}, #{s.due.total}, #{s.accruedInterest}, #{s.fee}, #{s.deposit},
+                #{s.vehicleValue}, #{s.total}, #{actor})
+    </insert>
+    <insert id="insertMaturity">
+        <include refid="com.capital.common.CommonMapper.actor"/>
+        INSERT INTO LEASE_MATURITY (MATURITY_ID, CONTRACT_ID, MATURITY_OPTION, PROCESS_DATE, VEHICLE_VALUE, SETTLEMENT,
+                                    EXTEND_MONTHS, CREATED_BY)
+        VALUES (#{id}, #{contractId}, #{option}, #{date}, #{vehicleValue}, #{settlement}, #{months}, #{actor})
+    </insert>
+    <select id="unrecognized" resultType="com.capital.servicing.ServicingMapper$Recognition">
+        SELECT S.CONTRACT_ID, S.SEQ, S.DEPRECIATION, S.PREPAID_INCOME
+        FROM REPAYMENT_SCHEDULE S
+        JOIN CONTRACT C ON C.CONTRACT_ID = S.CONTRACT_ID
+        JOIN PRODUCT P ON P.PRODUCT_CODE = C.PRODUCT_CODE
+        WHERE P.PRODUCT_TYPE = 'OPERATING_LEASE' AND C.STATUS IN ('ACTIVE', 'OVERDUE')
+          AND S.RECOGNIZED = 0 AND S.PERIOD_END &lt;= #{date}
+        ORDER BY S.CONTRACT_ID, S.SEQ
+    </select>
+    <update id="markRecognized">
+        <include refid="com.capital.common.CommonMapper.actor"/>
+        UPDATE REPAYMENT_SCHEDULE SET RECOGNIZED = 1, <include refid="com.capital.common.CommonMapper.touch"/>
+        WHERE CONTRACT_ID = #{contractId} AND SEQ = #{seq}
+    </update>
+    <select id="dueOn" resultType="long">
+        SELECT DISTINCT C.CONTRACT_ID FROM CONTRACT C JOIN REPAYMENT_SCHEDULE S ON S.CONTRACT_ID = C.CONTRACT_ID
+        WHERE C.STATUS IN ('ACTIVE', 'OVERDUE') AND S.DUE_DATE = #{date} AND <include refid="unpaid"/>
+        ORDER BY C.CONTRACT_ID
+    </select>
+    <select id="newlyOverdue" resultType="long">
+        SELECT DISTINCT C.CONTRACT_ID FROM CONTRACT C JOIN REPAYMENT_SCHEDULE S ON S.CONTRACT_ID = C.CONTRACT_ID
+        WHERE C.STATUS = 'ACTIVE' AND S.DUE_DATE &lt; #{date} AND <include refid="unpaid"/>
+        ORDER BY C.CONTRACT_ID
+    </select>
+</mapper>

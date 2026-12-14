@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.capital.customer.CustomerMapper">
+    <sql id="select">
+        SELECT C.CUSTOMER_ID, C.CUSTOMER_NO, C.CUSTOMER_TYPE, C.CUSTOMER_NAME, C.ID_NO, C.PHONE, C.ADDRESS,
+               P.CEO_NAME, P.INDUSTRY, P.ESTABLISHED_DATE,
+               (SELECT MAX(N.EXPIRY_DATE) FROM CUSTOMER_CONSENT N WHERE N.CUSTOMER_ID = C.CUSTOMER_ID) AS CONSENT_EXPIRY
+        FROM CUSTOMER C LEFT JOIN CUSTOMER_CORP P ON P.CUSTOMER_ID = C.CUSTOMER_ID
+    </sql>
+    <select id="search" resultType="com.capital.customer.Customer">
+        <include refid="select"/>
+        <if test="keyword != null and keyword != ''">
+            WHERE INSTR(C.CUSTOMER_NAME, #{keyword}) > 0 OR INSTR(C.CUSTOMER_NO, #{keyword}) > 0
+        </if>
+        ORDER BY C.CUSTOMER_ID DESC FETCH FIRST 200 ROWS ONLY
+    </select>
+    <select id="find" resultType="com.capital.customer.Customer"><include refid="select"/> WHERE C.CUSTOMER_ID = #{id}</select>
+    <select id="findByIdNo" resultType="com.capital.customer.Customer"><include refid="select"/> WHERE C.ID_NO = #{idNo}</select>
+    <insert id="insert">
+        <include refid="com.capital.common.CommonMapper.actor"/>
+        INSERT INTO CUSTOMER (CUSTOMER_ID, CUSTOMER_NO, CUSTOMER_TYPE, CUSTOMER_NAME, ID_NO, PHONE, ADDRESS, CREATED_BY)
+        VALUES (#{id}, #{no}, #{c.customerType}, #{c.customerName}, #{c.idNo}, #{c.phone}, #{c.address}, #{actor})
+    </insert>
+    <insert id="insertCorp">
+        <include refid="com.capital.common.CommonMapper.actor"/>
+        INSERT INTO CUSTOMER_CORP (CUSTOMER_ID, CEO_NAME, INDUSTRY, ESTABLISHED_DATE, CREATED_BY)
+        VALUES (#{id}, #{c.ceoName}, #{c.industry}, #{c.establishedDate}, #{actor})
+    </insert>
+    <insert id="insertConsent">
+        <include refid="com.capital.common.CommonMapper.actor"/>
+        INSERT INTO CUSTOMER_CONSENT (CONSENT_ID, CUSTOMER_ID, CONSENT_DATE, EXPIRY_DATE, CREATED_BY)
+        VALUES (#{id}, #{customerId}, #{from}, #{to}, #{actor})
+    </insert>
+</mapper>

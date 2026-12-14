@@ -1,0 +1,6 @@
+# 화면 이미지를 만들 때 필요한 것만 보낸다 (docs: 화면에서 여는 입문 안내서)
+*
+!frontend
+!docs/*.pdf
+frontend/node_modules
+frontend/dist
