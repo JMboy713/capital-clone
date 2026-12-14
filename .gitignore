@@ -22,3 +22,17 @@
 # virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
 hs_err_pid*
 replay_pid*
+
+# Gradle wrapper는 빌드에 필요하므로 예외
+!backend/gradle/wrapper/gradle-wrapper.jar
+
+# 로컬 비밀값
+.env
+
+# Frontend
+node_modules/
+dist/
+
+# IDE
+.idea/
+.vscode/

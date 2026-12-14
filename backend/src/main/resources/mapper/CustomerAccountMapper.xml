@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.capital.portal.CustomerAccountMapper">
+    <select id="findByLoginId" resultType="com.capital.portal.CustomerAccount">
+        SELECT A.CUSTOMER_ID, A.LOGIN_ID, A.PASSWORD_HASH, C.CUSTOMER_NO, C.CUSTOMER_NAME, C.CUSTOMER_TYPE
+        FROM CUSTOMER_ACCOUNT A JOIN CUSTOMER C ON C.CUSTOMER_ID = A.CUSTOMER_ID WHERE A.LOGIN_ID = #{loginId}
+    </select>
+    <select id="countByCustomer" resultType="int">SELECT COUNT(*) FROM CUSTOMER_ACCOUNT WHERE CUSTOMER_ID = #{customerId}</select>
+    <insert id="insert">
+        <include refid="com.capital.common.CommonMapper.actor"/>
+        INSERT INTO CUSTOMER_ACCOUNT (CUSTOMER_ID, LOGIN_ID, PASSWORD_HASH, CREATED_BY)
+        VALUES (#{customerId}, #{loginId}, #{hash}, #{actor})
+    </insert>
+</mapper>

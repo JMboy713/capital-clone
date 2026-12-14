@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.capital.application.ApplicationMapper">
+    <sql id="select">
+        SELECT A.APPLICATION_ID, A.APPLICATION_NO, A.CUSTOMER_ID, C.CUSTOMER_NAME, C.CUSTOMER_TYPE, C.ID_NO,
+               A.PRODUCT_CODE, P.PRODUCT_NAME, P.PRODUCT_TYPE, A.STATUS, A.REQUEST_AMOUNT, A.TERM_MONTHS,
+               A.APPLICANT_ID, E.EMPLOYEE_NAME AS APPLICANT_NAME, A.APPLICATION_DATE
+        FROM APPLICATION A
+        JOIN CUSTOMER C ON C.CUSTOMER_ID = A.CUSTOMER_ID
+        JOIN PRODUCT P ON P.PRODUCT_CODE = A.PRODUCT_CODE
+        LEFT JOIN EMPLOYEE E ON E.EMPLOYEE_ID = A.APPLICANT_ID
+    </sql>
+    <select id="findAll" resultType="com.capital.application.Application">
+        <include refid="select"/>
+        <if test="status != null">WHERE A.STATUS = #{status}</if>
+        ORDER BY A.APPLICATION_ID DESC FETCH FIRST 200 ROWS ONLY
+    </select>
+    <select id="findByCustomer" resultType="com.capital.application.Application">
+        <include refid="select"/> WHERE A.CUSTOMER_ID = #{customerId} ORDER BY A.APPLICATION_ID DESC
+    </select>
+    <select id="find" resultType="com.capital.application.Application"><include refid="select"/> WHERE A.APPLICATION_ID = #{id}</select>
+    <select id="corporateTerms" resultType="com.capital.application.CorporateTerms">
+        SELECT FUND_PURPOSE, REPAYMENT_METHOD FROM APPLICATION_CORP WHERE APPLICATION_ID = #{id}
+    </select>
+    <select id="leaseTerms" resultType="com.capital.application.LeaseTerms">
+        SELECT VEHICLE_NAME, DEALER_NAME, VEHICLE_PRICE, OPTION_PRICE, DISCOUNT, ACQUISITION_TAX, ACQUISITION_COST,
+               PREPAYMENT, DEPOSIT, RESIDUAL_VALUE, QUOTE_RATE, QUOTE_PAYMENT
+        FROM APPLICATION_LEASE WHERE APPLICATION_ID = #{id}
+    </select>
+    <select id="collaterals" resultType="com.capital.application.Collateral">
+        SELECT COLLATERAL_ID, COLLATERAL_TYPE, DESCRIPTION, APPRAISED_VALUE, PRIOR_LIEN, REGISTRATION_NO, RELEASED
+        FROM COLLATERAL WHERE APPLICATION_ID = #{id} ORDER BY COLLATERAL_ID
+    </select>
+    <select id="guarantors" resultType="com.capital.application.Guarantor">
+        SELECT GUARANTOR_ID, GUARANTOR_NAME, RELATION, GUARANTEE_AMOUNT
+        FROM GUARANTOR WHERE APPLICATION_ID = #{id} ORDER BY GUARANTOR_ID
+    </select>
+    <insert id="insert">
+        <include refid="com.capital.common.CommonMapper.actor"/>
+        INSERT INTO APPLICATION (APPLICATION_ID, APPLICATION_NO, CUSTOMER_ID, PRODUCT_CODE, STATUS, REQUEST_AMOUNT,
+                                 TERM_MONTHS, APPLICANT_ID, APPLICATION_DATE, CREATED_BY)
+        VALUES (#{id}, #{no}, #{customerId}, #{productCode}, #{status}, #{amount}, #{months}, #{applicantId}, #{date}, #{actor})
+    </insert>
+    <insert id="insertCorporate">
+        <include refid="com.capital.common.CommonMapper.actor"/>
+        INSERT INTO APPLICATION_CORP (APPLICATION_ID, FUND_PURPOSE, REPAYMENT_METHOD, CREATED_BY)
+        VALUES (#{id}, #{r.fundPurpose}, #{r.repaymentMethod}, #{actor})
+    </insert>
+    <insert id="insertLease">
+        <include refid="com.capital.common.CommonMapper.actor"/>
+        INSERT INTO APPLICATION_LEASE (APPLICATION_ID, VEHICLE_NAME, DEALER_NAME, VEHICLE_PRICE, OPTION_PRICE, DISCOUNT,
+                                       ACQUISITION_TAX, ACQUISITION_COST, PREPAYMENT, DEPOSIT, RESIDUAL_VALUE,
+                                       QUOTE_RATE, QUOTE_PAYMENT, CREATED_BY)
+        VALUES (#{id}, #{t.vehicleName}, #{t.dealerName}, #{t.vehiclePrice}, #{t.optionPrice}, #{t.discount},
+                #{t.acquisitionTax}, #{t.acquisitionCost}, #{t.prepayment}, #{t.deposit}, #{t.residualValue},
+                #{t.quoteRate}, #{t.quotePayment}, #{actor})
+    </insert>
+    <insert id="insertCollateral">
+        <include refid="com.capital.common.CommonMapper.actor"/>
+        INSERT INTO COLLATERAL (COLLATERAL_ID, APPLICATION_ID, COLLATERAL_TYPE, DESCRIPTION, APPRAISED_VALUE, PRIOR_LIEN, CREATED_BY)
+        VALUES (#{id}, #{applicationId}, #{c.collateralType}, #{c.description}, #{c.appraisedValue}, #{c.priorLien}, #{actor})
+    </insert>
+    <insert id="insertGuarantor">
+        <include refid="com.capital.common.CommonMapper.actor"/>
+        INSERT INTO GUARANTOR (GUARANTOR_ID, APPLICATION_ID, GUARANTOR_NAME, RELATION, GUARANTEE_AMOUNT, CREATED_BY)
+        VALUES (#{id}, #{applicationId}, #{g.guarantorName}, #{g.relation}, #{g.guaranteeAmount}, #{actor})
+    </insert>
+    <update id="updateStatus">
+        <include refid="com.capital.common.CommonMapper.actor"/>
+        UPDATE APPLICATION SET STATUS = #{to}, <include refid="com.capital.common.CommonMapper.touch"/>
+        WHERE APPLICATION_ID = #{id} AND STATUS = #{from}
+    </update>
+    <update id="updateLien">
+        <include refid="com.capital.common.CommonMapper.actor"/>
+        UPDATE COLLATERAL SET REGISTRATION_NO = #{registrationNo}, <include refid="com.capital.common.CommonMapper.touch"/>
+        WHERE COLLATERAL_ID = #{id}
+    </update>
+    <update id="releaseLien">
+        <include refid="com.capital.common.CommonMapper.actor"/>
+        UPDATE COLLATERAL SET RELEASED = 1, <include refid="com.capital.common.CommonMapper.touch"/>
+        WHERE COLLATERAL_ID = #{collateralId}
+    </update>
+</mapper>
