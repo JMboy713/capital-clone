@@ -7,7 +7,7 @@ RUN sed -i 's/\r$//' gradlew && chmod +x gradlew && ./gradlew dependencies --con
 COPY src src
 RUN ./gradlew bootJar --no-daemon -q
 
-FROM eclipse-temurin:17-jre-alpine
+FROM eclipse-temurin:17-jre
 WORKDIR /app
 COPY --from=build /app/build/libs/*-SNAPSHOT.jar app.jar
 USER nobody
