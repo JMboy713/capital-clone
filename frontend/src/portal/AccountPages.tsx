@@ -51,6 +51,15 @@ interface JoinForm {
   customerType: string; customerName: string; idNo: string; phone: string; ceoName?: string; loginId: string; password: string
 }
 
+/** 숫자만 남겨 11자리에서 자르고 010-1234-5678 형태로 하이픈을 넣는다. */
+function formatPhone(value = '') {
+  const d = value.replace(/\D/g, '').slice(0, 11)
+  if (d.length <= 3) return d
+  if (d.length <= 7) return `${d.slice(0, 3)}-${d.slice(3)}`
+  if (d.length === 10) return `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}`
+  return `${d.slice(0, 3)}-${d.slice(3, 7)}-${d.slice(7)}`
+}
+
 export function JoinPage() {
   const { me } = usePortal()
   const state = useLocation().state as { from?: string } | null
@@ -86,7 +95,10 @@ export function JoinPage() {
           <Input maxLength={10} placeholder={business ? '9990000021' : 'V000000021'} />
         </Form.Item>
         {business && <Form.Item name="ceoName" label="대표자명" rules={required('대표자명을 입력하세요')}><Input maxLength={50} /></Form.Item>}
-        <Form.Item name="phone" label="휴대전화 (가상번호)" rules={[{ required: true, pattern: /^[0-9-]{9,20}$/, message: '숫자와 - 로 입력하세요' }]}><Input placeholder="010-0000-0000" /></Form.Item>
+        <Form.Item name="phone" label="휴대전화 (가상번호)" normalize={formatPhone}
+          rules={[{ required: true, pattern: /^01\d-\d{3,4}-\d{4}$/, message: '휴대전화 번호 10~11자리를 입력하세요' }]}>
+          <Input inputMode="numeric" autoComplete="tel" placeholder="010-0000-0000" />
+        </Form.Item>
         <Form.Item name="loginId" label="아이디" extra="영문 소문자와 숫자 4~20자" rules={[{ required: true, pattern: /^[a-z0-9]{4,20}$/, message: '형식에 맞게 입력하세요' }]}><Input autoComplete="username" /></Form.Item>
         <Form.Item name="password" label="비밀번호" extra="공백 없는 영문·숫자·기호 8자 이상" rules={[{ required: true, pattern: /^[\x21-\x7E]{8,64}$/, message: '형식에 맞게 입력하세요' }]}><Input.Password autoComplete="new-password" /></Form.Item>
         {error && <Alert type="error" title={error} style={{ marginBottom: 16 }} />}
