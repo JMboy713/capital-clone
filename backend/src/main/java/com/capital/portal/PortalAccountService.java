@@ -35,7 +35,8 @@ public class PortalAccountService {
     @Transactional
     public void join(Join request) {
         CustomerRequest input = request.customer();
-        BusinessException.require(input.phone() != null && !digits(input.phone()).isEmpty(), "휴대전화 번호를 입력하세요.");
+        BusinessException.require(input.phone() != null && digits(input.phone()).matches("01\\d{8,9}"),
+                "휴대전화 번호 10~11자리를 입력하세요.");
         boolean verified = gateway.callForPerson("본인확인기관", "본인확인", input.idNo(),
                 () -> identity.verify(input.customerName(), input.idNo(), input.phone()));
         BusinessException.require(verified, "본인확인에 실패했습니다.");

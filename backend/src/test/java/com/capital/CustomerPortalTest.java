@@ -184,6 +184,15 @@ class CustomerPortalTest {
     }
 
     @Test
+    void 휴대전화_번호가_형식에_맞지_않으면_가입할_수_없다() {
+        int n = SERIAL.incrementAndGet();
+        for (String phone : new String[] {"", "010-123-456", "010-1234-56789", "02-1234-5678"}) {
+            join("user" + n, "INDIVIDUAL", "고객" + n, "V00" + n + "1", phone).fails(422, "휴대전화 번호 10~11자리를 입력하세요");
+        }
+        assertEquals(204, join("user" + n, "INDIVIDUAL", "고객" + n, "V00" + n + "1", "011-123-4567").status());
+    }
+
+    @Test
     void 고객과_직원의_로그인과_권한은_섞이지_않는다() {
         MockHttpSession session = customer("INDIVIDUAL", 1);
         for (String path : new String[] {"/customers", "/applications", "/contracts", "/journals", "/external-calls", "/dashboard", "/reference", "/work/counts", "/work/bills", "/assets/expenses", "/consultations"}) {
